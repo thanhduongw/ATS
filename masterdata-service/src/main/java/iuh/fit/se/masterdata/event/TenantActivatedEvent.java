@@ -1,4 +1,3 @@
 package iuh.fit.se.masterdata.event;
 
-public class TenantActivatedEvent {
-}
+public record TenantActivatedEvent(Long tenantId, String tenantCode) {}

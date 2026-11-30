@@ -83,7 +83,7 @@ export default function ApplicationsPage() {
     const [loading, setLoading] = useState(true);
 
     // Bộ lọc (R16): tab trạng thái, tìm kiếm, Việc làm, Giai đoạn, Điểm AI
-    const [tab, setTab] = useState<Tab>("ACTIVE");
+    const [tab, setTab] = useState<Tab>("ALL");
     const [searchInput, setSearchInput] = useState("");
     const [keyword, setKeyword] = useState("");
     const [jobPostingId, setJobPostingId] = useState<number | undefined>(
@@ -286,7 +286,8 @@ export default function ApplicationsPage() {
         {
             title: "Ứng viên",
             key: "candidateName",
-            width: 320,
+            // Đại diện phòng ban có thêm cột "Phỏng vấn của bạn": thu hẹp cột này để cột "Việc làm" còn đọc được.
+            width: isHm ? 250 : 320,
             render: (_, r) => {
                 const contact = contactById.get(r.candidateId);
                 const line = [contact?.email, contact?.phone].filter(Boolean).join(" · ");
@@ -364,7 +365,7 @@ export default function ApplicationsPage() {
     return (
         <ListPage
             title="Ứng viên"
-            subtitle={isHm ? `${myDeptName ? `${departmentLabel(myDeptName)} · ` : ""}bạn xem hồ sơ và nộp đánh giá khi được phân công phỏng vấn` : undefined}
+            subtitle={isHm && myDeptName ? departmentLabel(myDeptName) : undefined}
             actions={
                 <>
                     <Button icon={<DownloadOutlined />} onClick={handleExportExcel}>Xuất Excel</Button>
@@ -390,6 +391,7 @@ export default function ApplicationsPage() {
                 />
             }
             filters={
+                <div style={{ position: "relative", width: "100%" }}>
                 <ListFilters extra={hasActiveFilters ? <Button type="link" onClick={handleResetFilters}>Xoá bộ lọc</Button> : undefined}>
                     <Input
                         allowClear
@@ -426,24 +428,39 @@ export default function ApplicationsPage() {
                         options={AI_TIER_OPTIONS}
                     />
                 </ListFilters>
-            }
-            footnote={`${totalItems} ứng viên · ${aiScoreOrder ? "theo điểm AI" : "cập nhật gần nhất trước"}`}
-        >
-            {isHr && selectedRowKeys.length > 0 && (
-                <div
-                    style={{
-                        display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
-                        padding: "10px 16px", marginBottom: 12, background: COLORS.primarySoft, borderRadius: 12,
-                    }}
-                >
-                    <span>Đã chọn {selectedRowKeys.length} hồ sơ</span>
-                    <Button size="small" type="primary" onClick={handleBulkAdvance}>Chuyển giai đoạn kế tiếp</Button>
-                    <Button size="small" danger onClick={() => setBulkRejectOpen(true)}>Từ chối</Button>
-                    <Button size="small" onClick={() => setBulkAssignOpen(true)}>Gán người phụ trách</Button>
-                    <Button size="small" type="text" onClick={() => setSelectedRowKeys([])}>Bỏ chọn</Button>
+                    {/* Đang chọn hồ sơ: thanh thao tác PHỦ LÊN hàng bộ lọc (cùng chỗ, cùng chiều cao) — không chèn thêm
+                        hàng phía trên bảng, nếu không số dòng vừa màn hình bị tính lại và dòng vừa chọn ở cuối trang
+                        bị đẩy sang trang sau. */}
+                    {isHr && selectedRowKeys.length > 0 && (
+                        <div style={{
+                            position: "absolute", inset: 0, zIndex: 2, display: "flex", alignItems: "center", gap: 10,
+                            padding: "0 12px", borderRadius: 12, overflowX: "auto", whiteSpace: "nowrap",
+                            // Nền đặc: lớp màu nhạt thương hiệu chồng trên nền trắng, không để ô lọc bên dưới lộ ra.
+                            background: `linear-gradient(${COLORS.primarySoft}, ${COLORS.primarySoft}), ${COLORS.cardBg}`,
+                        }}>
+                            <span>Đã chọn {selectedRowKeys.length} hồ sơ</span>
+                            <Button size="small" type="primary" onClick={handleBulkAdvance}>Chuyển giai đoạn kế tiếp</Button>
+                            <Button size="small" danger onClick={() => setBulkRejectOpen(true)}>Từ chối</Button>
+                            <Button size="small" onClick={() => setBulkAssignOpen(true)}>Gán người phụ trách</Button>
+                            {(() => {
+                                // So sánh: 2 hồ sơ trở lên của CÙNG một việc làm.
+                                const picked = rows.filter((r) => selectedRowKeys.includes(r.id));
+                                const postingIds = new Set(picked.map((r) => r.jobPostingId));
+                                const ok = picked.length >= 2 && postingIds.size === 1;
+                                const button = (
+                                    <Button size="small" disabled={!ok}
+                                        onClick={() => openApplication(`/offers/compare?postingId=${picked[0].jobPostingId}&ids=${picked.map((r) => r.id).join(",")}`)}>
+                                        So sánh ứng viên
+                                    </Button>
+                                );
+                                return ok ? button : <Tooltip title="Chọn từ 2 hồ sơ của cùng một việc làm">{button}</Tooltip>;
+                            })()}
+                            <Button size="small" type="text" onClick={() => setSelectedRowKeys([])}>Bỏ chọn</Button>
+                        </div>
+                    )}
                 </div>
-            )}
-
+            }
+        >
             <div ref={tableRef}>
                 <Table
                     rowKey="id"

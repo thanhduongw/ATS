@@ -216,7 +216,7 @@ export default function UserDetailPage() {
                     </div>
                 </Panel>
 
-                <Panel title="Việc đang phụ trách" subtitle="Cần chuyển giao trước khi khoá tài khoản" bodyGap={6}>
+                <Panel title="Việc đang phụ trách" bodyGap={6}>
                     {duties == null ? <Spin size="small" /> : duties.length === 0
                         ? <span style={{ color: COLORS.textSecondary }}>Không tải được số liệu.</span>
                         : duties.map((d) => (
@@ -232,7 +232,7 @@ export default function UserDetailPage() {
                 </Panel>
             </div>
 
-            <Panel title="Lịch sử tài khoản" subtitle="Thao tác gần nhất trong nhật ký hệ thống" bodyGap={4}>
+            <Panel title="Lịch sử tài khoản" bodyGap={4}>
                 {history == null ? <Spin size="small" /> : history.length === 0
                     ? <span style={{ color: COLORS.textSecondary }}>Chưa có thao tác nào được ghi lại.</span>
                     : history.map((h) => (

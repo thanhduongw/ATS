@@ -76,7 +76,7 @@ export function Avatar({
     );
 }
 
-/** Nhóm người chồng −8px (DS03). */
+/** Nhóm người chồng nhẹ (DS03 là −8px; giảm còn −4px để không che chữ viết tắt của người trước). */
 export function AvatarGroup({
     people, size = 24,
 }: { people: { name?: string | null; key?: string | number | null }[]; size?: number }) {
@@ -85,7 +85,7 @@ export function AvatarGroup({
             {people.map((p, i) => (
                 <Avatar
                     key={`${p.key ?? p.name}-${i}`} name={p.name} colorKey={p.key} size={size}
-                    style={{ marginLeft: i === 0 ? 0 : -8, boxShadow: "0 0 0 2px #FFFFFF" }}
+                    style={{ marginLeft: i === 0 ? 0 : -4, boxShadow: "0 0 0 2px #FFFFFF" }}
                 />
             ))}
         </span>

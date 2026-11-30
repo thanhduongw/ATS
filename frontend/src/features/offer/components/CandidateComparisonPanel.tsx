@@ -1,28 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SHOW_SKILLS } from "../../../app/featureFlags";
 import { useNavigate } from "react-router-dom";
-import {
-    App, Alert, Button, Modal, Space, Table, Tag, Tooltip, Spin,
-} from "antd";
+import { App, Button, Modal, Space, Spin, Table, Tag, Tooltip } from "antd";
+import { ArrowRightOutlined, ColumnWidthOutlined, EyeOutlined, FileAddOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
-import {
-    TrophyOutlined, FileAddOutlined, EyeOutlined, ArrowRightOutlined, ColumnWidthOutlined,
-} from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { AxiosError } from "axios";
 import { getOffers } from "../offerApi";
 import type { ApiMessageResponse, OfferResponse } from "../types";
 import { getApplications, advanceApplicationStage } from "../../candidate/applicationApi";
-import { getCandidates } from "../../candidate/candidateApi";
-import type { ApplicationResponse, CandidateResponse } from "../../candidate/types";
+import type { ApplicationResponse } from "../../candidate/types";
 import { getEvaluationsByApplications } from "../../interview/interviewApi";
 import type { EvaluationResponse, RecommendationType } from "../../interview/types";
 import { getPostingById } from "../../recruitment/recruitmentApi";
 import { getPipelines } from "../../masterdata/masterdataApi";
 import type { PipelineStageResponse } from "../../masterdata/types";
+import AiScoreBadge from "../../ai/components/AiScoreBadge";
 import { COLORS } from "../../../app/theme";
 import { formatMoney } from "../../../app/money";
-import { OFFER_STATUS, statusMeta } from "../../../app/statusLabels";
 import EmptyState from "../../../components/ui/EmptyState";
 import { useTableScrollY } from "../../../app/useTableScrollY";
 import { fixedStageLabel } from "../../../app/stages";
@@ -41,68 +35,50 @@ const RECOMMENDATION_COLOR: Record<RecommendationType, string> = {
     STRONG_NO: "error",
 };
 
-/**
- * Quy đổi đề xuất thành điểm để xếp hạng gợi ý. Đây chỉ là thứ tự mặc định của bảng —
- * dữ liệu gốc của từng người chấm vẫn hiển thị đầy đủ để HR tự quyết định.
- */
-const RECOMMENDATION_WEIGHT: Record<RecommendationType, number> = {
-    STRONG_YES: 4,
-    YES: 3,
-    NO: 2,
-    STRONG_NO: 1,
-};
+/** Quy đổi đề xuất thành điểm để xếp thứ tự gợi ý; HR vẫn tự quyết. */
+const RECOMMENDATION_WEIGHT: Record<RecommendationType, number> = { STRONG_YES: 4, YES: 3, NO: 2, STRONG_NO: 1 };
+const RECOMMENDATION_ORDER: RecommendationType[] = ["STRONG_YES", "YES", "NO", "STRONG_NO"];
 
-/**
- * Bảng so sánh thường có nhiều ứng viên; để khung tự co theo nội dung thì phải cuộn cả
- * trang (hoặc cả modal) mới xem hết. Cố định chiều cao gần bằng màn hình rồi cho riêng
- * phần thân bảng cuộn — tiêu đề cột và thanh công cụ luôn nằm trong tầm mắt.
- */
-const CONTAINER: React.CSSProperties = {
-    display: "flex",
-    flexDirection: "column",
-    flex: 1,
-    height: "calc(100vh - 210px)",
-    minHeight: 360,
-};
-
-/** Quá 4 cột thì mỗi cột hẹp tới mức không đọc được nhận xét nữa. */
+/** Quá 4 cột thì mỗi cột hẹp tới mức không đọc được nhận xét. */
 const MAX_COMPARE = 4;
 
-/** Hồ sơ đã kết thúc thì không còn nằm trong diện cân nhắc offer. */
+const CONTAINER: React.CSSProperties = {
+    display: "flex", flexDirection: "column", flex: 1, height: "calc(100vh - 210px)", minHeight: 360,
+};
+
+/** Hồ sơ đã kết thúc thì không còn nằm trong diện cân nhắc. */
 const TERMINAL_STAGE_TYPES = ["REJECTED", "HIRED"];
-
-/** Offer đã chốt: ứng viên nhận việc, suất tuyển coi như đã dùng hẳn. */
+/** Thư mời đã chốt (ứng viên nhận việc). */
 const SETTLED_OFFER_STATUSES = ["ACCEPTED"];
-
-/** Offer đang giữ chỗ nhưng chưa có kết quả — vẫn chiếm suất cho tới khi bị từ chối. */
+/** Thư mời đang giữ suất nhưng chưa có kết quả. */
 const PENDING_OFFER_STATUSES = ["DRAFT", "PENDING_APPROVAL", "APPROVED"];
-
-/** Offer còn chiếm suất tuyển — khớp với quy tắc chặn headcount ở offer-service. */
+/** Thư mời còn chiếm suất tuyển — khớp với quy tắc chặn headcount ở offer-service. */
 const ACTIVE_OFFER_STATUSES = [...PENDING_OFFER_STATUSES, ...SETTLED_OFFER_STATUSES];
 
 interface ComparisonRow {
     application: ApplicationResponse;
-    /** Hồ sơ cá nhân: vị trí đang làm, học vấn, kỹ năng — bổ sung cho dữ liệu đánh giá. */
-    candidate: CandidateResponse | null;
     evaluations: EvaluationResponse[];
-    /** Bài chấm đã nộp và người xem được phép đọc nội dung. */
+    /** Phiếu đã nộp và người xem được đọc nội dung. */
     readable: EvaluationResponse[];
     recommendationScore: number | null;
     averageCriteriaScore: number | null;
     salaryProposed: number | null;
-    daysInPipeline: number;
     offer: OfferResponse | null;
 }
 
 interface Props {
     jobPostingId: number;
-    /** Ẩn tiêu đề khi panel nằm trong một card đã có tiêu đề riêng. */
+    /** Giữ cho tương thích; bảng không còn tiêu đề riêng. */
     showHeader?: boolean;
-    /** R42: ứng viên đã chọn sẵn trên bảng giai đoạn — mở là thấy so sánh chi tiết luôn. */
+    /** Hồ sơ người dùng đã chọn ở màn trước (bảng giai đoạn / danh sách ứng viên): xếp lên đầu và tô nền. */
     initialSelectedIds?: number[];
 }
 
-export default function CandidateComparisonPanel({ jobPostingId, showHeader = true, initialSelectedIds }: Props) {
+/**
+ * So sánh mọi hồ sơ đang mở của một việc làm: mỗi ứng viên một dòng (giai đoạn, điểm AI, đề xuất của người
+ * phỏng vấn, điểm tiêu chí), bấm dòng để đọc từng phiếu đánh giá, chọn người để gửi thư mời.
+ */
+export default function CandidateComparisonPanel({ jobPostingId, initialSelectedIds }: Props) {
     const navigate = useNavigate();
     const { message, modal } = App.useApp();
 
@@ -113,19 +89,19 @@ export default function CandidateComparisonPanel({ jobPostingId, showHeader = tr
     const [acceptedOfferCount, setAcceptedOfferCount] = useState(0);
     const [pendingOfferCount, setPendingOfferCount] = useState(0);
     const [stages, setStages] = useState<PipelineStageResponse[]>([]);
-    const [selectedIds, setSelectedIds] = useState<number[]>(initialSelectedIds?.slice(0, MAX_COMPARE) ?? []);
-    const [detailOpen, setDetailOpen] = useState((initialSelectedIds?.length ?? 0) >= 2);
     const { wrapRef, scrollY } = useTableScrollY([loading, rows.length]);
 
-
     const pinnedKey = (initialSelectedIds ?? []).join(",");
+    const pinned = useMemo(() => new Set(pinnedKey ? pinnedKey.split(",").map(Number) : []), [pinnedKey]);
+    // Hồ sơ chọn sẵn từ màn trước (từ 2 hồ sơ): tích sẵn và mở luôn bảng so sánh.
+    const [selectedIds, setSelectedIds] = useState<number[]>(() => (initialSelectedIds ?? []).slice(0, MAX_COMPARE));
+    const [compareOpen, setCompareOpen] = useState((initialSelectedIds?.length ?? 0) >= 2);
+
     const load = useCallback(async () => {
-        const pinned = new Set(pinnedKey ? pinnedKey.split(",").map(Number) : []);
         setLoading(true);
         try {
             const postingRes = await getPostingById(jobPostingId);
             setHeadcount(postingRes.data.headcount ?? null);
-
             const pipelinesRes = await getPipelines();
             const pipeline = pipelinesRes.data.find((p) => p.id === postingRes.data.pipelineId);
             setStages(pipeline ? [...pipeline.stages].sort((a, b) => a.stageOrder - b.stageOrder) : []);
@@ -134,116 +110,68 @@ export default function CandidateComparisonPanel({ jobPostingId, showHeader = tr
                 getApplications({ jobPostingId, size: 1000 }),
                 getOffers({ jobPostingId, size: 1000 }),
             ]);
-
             const offers = offersRes.data.content;
             setAcceptedOfferCount(offers.filter((o) => SETTLED_OFFER_STATUSES.includes(o.status)).length);
             setPendingOfferCount(offers.filter((o) => PENDING_OFFER_STATUSES.includes(o.status)).length);
 
-            // Chỉ so sánh hồ sơ chưa kết thúc của chính tin tuyển dụng này.
-            const candidates = appsRes.data.content.filter(
-                (a) => !TERMINAL_STAGE_TYPES.includes(a.currentStageType),
-            );
-            if (candidates.length === 0) {
+            // Hồ sơ đã kết thúc hoặc đã đóng (rút đơn, xoá dữ liệu, nhận việc nơi khác) không còn để so sánh.
+            const open = appsRes.data.content.filter((a) => !TERMINAL_STAGE_TYPES.includes(a.currentStageType) && !a.closedReason);
+            if (open.length === 0) {
                 setRows([]);
                 return;
             }
-
-            // Ho so ca nhan cua ung vien: doc mot lan roi tra cuu theo candidateId.
-            let profileById = new Map<number, CandidateResponse>();
-            try {
-                const profileRes = await getCandidates({ size: 1000 });
-                profileById = new Map(profileRes.data.content.map((c) => [c.id, c]));
-            } catch {
-                // Thieu ho so ca nhan chi lam mat hai cot, khong duoc chan bang so sanh.
-            }
-
-            const evalRes = await getEvaluationsByApplications(candidates.map((a) => a.id));
-            const evalByApplication = new Map(
-                evalRes.data.map((e) => [e.applicationId, e.evaluations]),
-            );
-            // Offer mới nhất của mỗi hồ sơ — danh sách đã sắp xếp giảm dần theo ngày tạo.
+            const evalRes = await getEvaluationsByApplications(open.map((a) => a.id));
+            const evalByApplication = new Map(evalRes.data.map((e) => [e.applicationId, e.evaluations]));
+            // Thư mời mới nhất của mỗi hồ sơ — danh sách đã sắp giảm dần theo ngày tạo.
             const offerByApplication = new Map<number, OfferResponse>();
-            offers.forEach((o) => {
-                if (!offerByApplication.has(o.applicationId)) offerByApplication.set(o.applicationId, o);
-            });
+            offers.forEach((o) => { if (!offerByApplication.has(o.applicationId)) offerByApplication.set(o.applicationId, o); });
 
-            const built = candidates
-                .map((application) => buildRow(
-                    application,
-                    evalByApplication.get(application.id) ?? [],
-                    offerByApplication.get(application.id) ?? null,
-                    profileById.get(application.candidateId) ?? null,
-                ))
-                // Quy tắc so sánh: phải có tối thiểu một đánh giá đã nộp — trừ hồ sơ người dùng đã chọn
-                // trên bảng giai đoạn (R42): so sánh sớm theo điểm AI, kinh nghiệm, kỹ năng.
-                .filter((row) => pinned.has(row.application.id) || row.readable.length > 0 || hasSubmitted(row.evaluations));
-
-            built.sort(compareRows);
-            setRows(built);
+            setRows(open.map((a) => buildRow(a, evalByApplication.get(a.id) ?? [], offerByApplication.get(a.id) ?? null)));
         } catch (err) {
             const axiosErr = err as AxiosError<ApiMessageResponse>;
             message.error(axiosErr.response?.data?.message ?? "Không tải được dữ liệu so sánh");
         } finally {
             setLoading(false);
         }
-    }, [jobPostingId, message, pinnedKey]);
+    }, [jobPostingId, message]);
 
-    useEffect(() => {
-        load();
-    }, [load]);
+    useEffect(() => { load(); }, [load]);
+
+    const sorted = useMemo(
+        () => [...rows].sort((a, b) => Number(pinned.has(b.application.id)) - Number(pinned.has(a.application.id)) || compareRows(a, b)),
+        [rows, pinned],
+    );
 
     const selectedRows = useMemo(
-        () => rows.filter((r) => selectedIds.includes(r.application.id)),
-        [rows, selectedIds],
+        () => sorted.filter((r) => selectedIds.includes(r.application.id)),
+        [sorted, selectedIds],
     );
 
     const offerStage = useMemo(() => stages.find((s) => s.stageType === "OFFER"), [stages]);
-    const activeOfferCount = acceptedOfferCount + pendingOfferCount;
-    const remaining = headcount != null ? headcount - activeOfferCount : null;
+    const remaining = headcount != null ? headcount - acceptedOfferCount - pendingOfferCount : null;
     const headcountExhausted = remaining != null && remaining <= 0;
 
-    /**
-     * Đưa hồ sơ tới vòng Offer rồi mở form tạo offer. Pipeline chỉ cho đi từng vòng một nên
-     * phải gọi lần lượt; lịch sử hồ sơ nhờ vậy vẫn ghi đủ các vòng đã đi qua.
-     */
-    const selectForOffer = async (row: ComparisonRow) => {
+    /** Đưa hồ sơ tới vòng Thư mời (lần lượt từng vòng để lịch sử ghi đủ) rồi mở form soạn thư mời. */
+    const selectForOffer = (row: ComparisonRow) => {
         if (!offerStage) return;
         const current = row.application.currentStageOrder;
         const steps = offerStage.stageOrder - current;
-
         if (steps <= 0) {
             navigate(`/offers/create?applicationId=${row.application.id}`);
             return;
         }
-
-        const passing = stages
-            .filter((s) => s.stageOrder > current && s.stageOrder <= offerStage.stageOrder)
-            .map((s) => s.name);
-
+        const passing = stages.filter((s) => s.stageOrder > current && s.stageOrder <= offerStage.stageOrder).map((s) => s.name);
         modal.confirm({
-            title: `Chọn ${row.application.candidateName} để offer?`,
-            content: (
-                <div>
-                    <div style={{ marginBottom: 8 }}>
-                        Hồ sơ sẽ được chuyển qua các vòng: <b>{passing.join(" → ")}</b>.
-                    </div>
-                    <div style={{ color: COLORS.textMuted, fontSize: 12 }}>
-                        Các ứng viên còn lại giữ nguyên vòng hiện tại để bạn còn quay lại nếu
-                        ứng viên này từ chối offer.
-                    </div>
-                </div>
-            ),
-            okText: "Chuyển tới vòng Đề nghị",
-            cancelText: "Hủy",
+            title: `Gửi thư mời cho ${row.application.candidateName}?`,
+            content: <>Hồ sơ sẽ chuyển qua: <b>{passing.join(" → ")}</b>. Các ứng viên khác giữ nguyên vòng hiện tại.</>,
+            okText: "Tiếp tục",
+            cancelText: "Huỷ",
             onOk: async () => {
                 setAdvancing(true);
                 try {
                     for (let i = 0; i < steps; i += 1) {
-                        await advanceApplicationStage(row.application.id, {
-                            note: "Được chọn gửi đề nghị sau khi so sánh ứng viên",
-                        });
+                        await advanceApplicationStage(row.application.id, { note: "Được chọn gửi thư mời sau khi so sánh ứng viên" });
                     }
-                    message.success("Hồ sơ đã ở vòng Đề nghị nhận việc");
                     navigate(`/offers/create?applicationId=${row.application.id}`);
                 } catch (err) {
                     const axiosErr = err as AxiosError<ApiMessageResponse>;
@@ -256,213 +184,127 @@ export default function CandidateComparisonPanel({ jobPostingId, showHeader = tr
         });
     };
 
+    const renderAction = (row: ComparisonRow) => {
+        if (row.offer != null && ACTIVE_OFFER_STATUSES.includes(row.offer.status)) {
+            return <Button size="small" icon={<EyeOutlined />} onClick={() => navigate(`/offers/${row.offer!.id}`)}>Xem thư mời</Button>;
+        }
+        const atOfferStage = row.application.currentStageType === "OFFER";
+        if (!atOfferStage && row.readable.length === 0) {
+            return <span style={{ fontSize: 12, color: COLORS.textMuted }}>Chưa phỏng vấn</span>;
+        }
+        const blocked = !offerStage ? "Quy trình của việc làm này không có vòng Thư mời"
+            : headcountExhausted ? "Việc làm đã dùng hết số lượng tuyển" : null;
+        const button = (
+            <Button size="small" type="primary" loading={advancing} disabled={!!blocked}
+                icon={atOfferStage ? <FileAddOutlined /> : <ArrowRightOutlined />} onClick={() => selectForOffer(row)}>
+                Gửi thư mời
+            </Button>
+        );
+        return blocked ? <Tooltip title={blocked}>{button}</Tooltip> : button;
+    };
+
     const columns: ColumnsType<ComparisonRow> = [
         {
-            title: "Ứng viên",
-            key: "candidate",
-            width: 280,
-            ellipsis: true,
+            title: "Ứng viên", key: "candidate", ellipsis: true,
             render: (_, row) => (
-                <div className="cell-stack">
-                    <div style={{ fontWeight: 600 }}>{row.application.candidateName}</div>
-                    <div className="cell-stack-sub">{positionLine(row.application)}</div>
-                </div>
+                <a onClick={(e) => { e.stopPropagation(); navigate(`/candidates/${row.application.candidateId}/applications/${row.application.id}`); }}
+                    style={{ fontWeight: 600, color: COLORS.textPrimary }}>
+                    {row.application.candidateName}
+                </a>
+            ),
+        },
+        { title: "Giai đoạn", key: "stage", width: 120, render: (_, row) => fixedStageLabel(row.application.currentStageType) },
+        {
+            title: "Điểm AI", key: "ai", width: 150,
+            sorter: (a, b) => (a.application.aiScore ?? -1) - (b.application.aiScore ?? -1),
+            render: (_, row) => (
+                <AiScoreBadge score={row.application.aiScore} tier={row.application.aiTier}
+                    status={row.application.aiStatus} injection={!!row.application.aiInjectionDetected} />
             ),
         },
         {
-            title: "Đề xuất của người phỏng vấn",
-            key: "recommendations",
-            width: 230,
+            title: "Đề xuất người phỏng vấn", key: "recommendation", width: 230,
+            sorter: (a, b) => (a.recommendationScore ?? -1) - (b.recommendationScore ?? -1),
             render: (_, row) => {
-                const submitted = row.readable.filter((e) => e.overallRecommendation);
-                if (submitted.length === 0) {
-                    return <span style={{ color: COLORS.textMuted }}>Chưa đọc được nội dung</span>;
-                }
+                const recs = row.readable.map((e) => e.overallRecommendation).filter((r): r is RecommendationType => !!r);
+                if (recs.length === 0) return <span style={{ color: COLORS.textMuted }}>Chưa đánh giá</span>;
                 return (
                     <Space size={4} wrap>
-                        {submitted.map((e) => (
-                            <Tooltip key={e.id} title={`${e.interviewerName}`}>
-                                <Tag color={RECOMMENDATION_COLOR[e.overallRecommendation!]} style={{ margin: 0 }}>
-                                    {RECOMMENDATION_LABEL[e.overallRecommendation!]}
-                                </Tag>
-                            </Tooltip>
-                        ))}
+                        {RECOMMENDATION_ORDER.filter((r) => recs.includes(r)).map((r) => {
+                            const n = recs.filter((x) => x === r).length;
+                            return <Tag key={r} color={RECOMMENDATION_COLOR[r]} style={{ margin: 0 }}>{n > 1 ? `${n}× ` : ""}{RECOMMENDATION_LABEL[r]}</Tag>;
+                        })}
                     </Space>
                 );
             },
         },
         {
-            title: "Điểm TB tiêu chí",
-            responsive: ["lg"],
-            key: "averageCriteriaScore",
-            width: 130,
+            title: "Điểm TB", key: "score", width: 100,
             sorter: (a, b) => (a.averageCriteriaScore ?? -1) - (b.averageCriteriaScore ?? -1),
-            render: (_, row) =>
-                row.averageCriteriaScore == null
-                    ? <span style={{ color: COLORS.textMuted }}>—</span>
-                    : row.averageCriteriaScore.toFixed(2),
+            render: (_, row) => row.averageCriteriaScore == null
+                ? <span style={{ color: COLORS.textMuted }}>—</span>
+                : <b>{row.averageCriteriaScore.toFixed(1)}</b>,
         },
-        {
-            title: "Lương đề xuất",
-            responsive: ["lg"],
-            key: "salaryProposed",
-            width: 140,
-            sorter: (a, b) => (a.salaryProposed ?? -1) - (b.salaryProposed ?? -1),
-            render: (_, row) =>
-                row.salaryProposed == null
-                    ? <span style={{ color: COLORS.textMuted }}>Chưa đề xuất</span>
-                    : formatMoney(row.salaryProposed),
-        },
-        {
-            title: "Thao tác",
-            key: "action",
-            width: 180,
-            fixed: "right",
-            render: (_, row) => renderAction(row),
-        },
+        { title: "", key: "action", width: 140, render: (_, row) => renderAction(row) },
     ];
 
-    function renderAction(row: ComparisonRow) {
-        const hasActiveOffer = row.offer != null && ACTIVE_OFFER_STATUSES.includes(row.offer.status);
-        if (hasActiveOffer) {
-            return (
-                <Button size="small" icon={<EyeOutlined />} onClick={() => navigate("/offers")}>
-                    Xem đề nghị
-                </Button>
-            );
-        }
-        // Hồ sơ được chọn sớm (R42) chưa phỏng vấn / chưa có đánh giá thì chưa thể gửi đề nghị.
-        if (!hasSubmitted(row.evaluations) && row.readable.length === 0) {
-            return <span style={{ fontSize: 12, color: COLORS.textMuted }}>Chưa phỏng vấn</span>;
-        }
-        if (!offerStage) {
-            return (
-                <Tooltip title="Quy trình tuyển dụng của tin này không có vòng Đề nghị nhận việc">
-                    <Button size="small" disabled>Chọn gửi đề nghị</Button>
-                </Tooltip>
-            );
-        }
-        if (headcountExhausted) {
-            return (
-                <Tooltip title="Tin tuyển dụng đã dùng hết số lượng tuyển">
-                    <Button size="small" disabled>Chọn gửi đề nghị</Button>
-                </Tooltip>
-            );
-        }
-        const atOfferStage = row.application.currentStageType === "OFFER";
-        return (
-            <Button
-                size="small"
-                type="primary"
-                loading={advancing}
-                icon={atOfferStage ? <FileAddOutlined /> : <ArrowRightOutlined />}
-                onClick={() => selectForOffer(row)}
-            >
-                {atOfferStage ? "Tạo đề nghị" : "Chọn gửi đề nghị"}
-            </Button>
-        );
-    }
-
     if (loading) {
-        return (
-            <div style={{ ...CONTAINER, alignItems: "center", justifyContent: "center" }}>
-                <Spin />
-            </div>
-        );
+        return <div style={{ ...CONTAINER, alignItems: "center", justifyContent: "center" }}><Spin /></div>;
     }
+    const canCompare = selectedRows.length >= 2;
 
     return (
         <div style={CONTAINER}>
-            <div style={{
-                display: "flex", alignItems: "center", justifyContent: "space-between",
-                gap: 12, flexWrap: "wrap", marginBottom: 12,
-            }}>
-                {showHeader ? (
-                    <div style={{ fontWeight: 600, fontSize: 15 }}>
-                        <TrophyOutlined style={{ marginRight: 8, color: COLORS.textMuted }} />
-                        So sánh ứng viên ({rows.length})
-                    </div>
-                ) : <span />}
-
-                <Space wrap>
-                    <Button
-                        icon={<ColumnWidthOutlined />}
-                        disabled={selectedIds.length < 2}
-                        onClick={() => setDetailOpen(true)}
-                    >
-                        {selectedIds.length < 2
-                            ? "Chọn 2 ứng viên để so sánh chi tiết"
-                            : `So sánh chi tiết (${selectedIds.length})`}
-                    </Button>
-
-                    {headcount != null && (
-                        <div style={{
-                            fontSize: 13,
-                            padding: "6px 12px",
-                            borderRadius: 8,
-                            background: headcountExhausted ? "#FA2A2D17" : "#00CB8724",
-                            border: `1px solid ${headcountExhausted ? "#FA2A2D33" : "#00A06B33"}`,
-                            color: COLORS.textSecondary,
-                        }}>
-                            Suất tuyển: <b>{acceptedOfferCount} / {headcount}</b> đã tuyển
-                            {" · "}Offer đang chờ: <b>{pendingOfferCount}</b>
-                        </div>
-                    )}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 13, color: COLORS.textSecondary }}>
+                    {headcount != null && <>Đã tuyển <b>{acceptedOfferCount}/{headcount}</b></>}
+                    {pendingOfferCount > 0 && <> · thư mời đang chờ <b>{pendingOfferCount}</b></>}
+                    {headcountExhausted && <span style={{ color: COLORS.stageRejected }}> · đã hết suất tuyển</span>}
+                </div>
+                <Space>
+                    {selectedIds.length > 0 && <Button type="text" onClick={() => setSelectedIds([])}>Bỏ chọn</Button>}
+                    <Tooltip title={canCompare ? undefined : `Tích chọn 2–${MAX_COMPARE} ứng viên trong bảng`}>
+                        <Button type="primary" icon={<ColumnWidthOutlined />} disabled={!canCompare} onClick={() => setCompareOpen(true)}>
+                            {canCompare ? `So sánh ${selectedRows.length} ứng viên` : "So sánh"}
+                        </Button>
+                    </Tooltip>
                 </Space>
             </div>
 
-            {headcountExhausted && (
-                <Alert
-                    type="warning"
-                    showIcon
-                    style={{ marginBottom: 12 }}
-                    title={`Tin này đã dùng hết ${headcount} suất tuyển`}
-                    description="Muốn gửi đề nghị cho ứng viên khác, hãy hủy một đề nghị đang xử lý hoặc tăng số lượng tuyển trong yêu cầu tuyển dụng. Đề nghị bị ứng viên từ chối sẽ tự trả lại suất."
-                />
-            )}
-
             <Modal
-                open={detailOpen}
-                onCancel={() => setDetailOpen(false)}
+                open={compareOpen && canCompare}
+                onCancel={() => setCompareOpen(false)}
                 footer={null}
-                width={Math.min(360 + selectedRows.length * 260, 1200)}
-                title={`So sánh chi tiết ${selectedRows.length} ứng viên`}
+                width={Math.min(220 + selectedRows.length * 260, 1240)}
+                title={`So sánh ${selectedRows.length} ứng viên`}
                 destroyOnHidden
             >
-                <ComparisonColumns
-                    rows={selectedRows}
-                    onPick={(row) => { setDetailOpen(false); selectForOffer(row); }}
-                    canPick={!headcountExhausted && !!offerStage}
-                />
+                <ComparisonColumns rows={selectedRows} renderAction={renderAction} />
             </Modal>
-
             <div ref={wrapRef} className="table-scroll-wrap">
                 <Table
                     rowKey={(row) => row.application.id}
                     size="small"
                     columns={columns}
-                    dataSource={rows}
-                    scroll={{ x: "max-content", y: scrollY }}
+                    dataSource={sorted}
+                    scroll={{ y: scrollY }}
                     pagination={false}
                     rowSelection={{
                         selectedRowKeys: selectedIds,
-                        onChange: (keys) => setSelectedIds(keys as number[]),
+                        onChange: (keys) => setSelectedIds((keys as number[]).slice(0, MAX_COMPARE)),
                         getCheckboxProps: (row) => ({
-                            disabled: selectedIds.length >= MAX_COMPARE
-                                && !selectedIds.includes(row.application.id),
+                            disabled: selectedIds.length >= MAX_COMPARE && !selectedIds.includes(row.application.id),
                         }),
                     }}
+                    onRow={(row) => (pinned.has(row.application.id) ? { style: { background: "var(--ats-brand-faint)" } } : {})}
                     expandable={{
+                        expandRowByClick: true,
+                        showExpandColumn: false,
                         expandedRowRender: (row) => <EvaluationDetail row={row} />,
-                        rowExpandable: (row) => row.evaluations.length > 0,
+                        rowExpandable: (row) => row.evaluations.some((e) => e.submittedAt != null),
                     }}
                     locale={{
-                        emptyText: loading ? <span /> : (
-                            <EmptyState
-                                title="Chưa có ứng viên nào để so sánh"
-                                description="Bảng chỉ hiện ứng viên chưa kết thúc quy trình và đã có ít nhất một đánh giá phỏng vấn được nộp."
-                            />
-                        ),
+                        emptyText: <EmptyState title="Chưa có hồ sơ nào đang mở" description="Việc làm này chưa có ứng viên trong quy trình." />,
                     }}
                 />
             </div>
@@ -471,231 +313,109 @@ export default function CandidateComparisonPanel({ jobPostingId, showHeader = tr
 }
 
 /**
- * Mỗi ứng viên một cột, tiêu chí xếp thành hàng ngang — đọc ngang một hàng là so được
- * cùng một tiêu chí giữa những người đang cân nhắc, thay vì quét chéo như bảng theo dòng.
+ * So sánh cạnh nhau: mỗi ứng viên một cột, mỗi tiêu chí một hàng — đọc ngang một hàng là so được cùng một tiêu chí.
+ * Ô cao nhất của mỗi tiêu chí (khi có chênh lệch) được tô xanh.
  */
-function ComparisonColumns({
-    rows, onPick, canPick,
-}: {
-    rows: ComparisonRow[];
-    onPick: (row: ComparisonRow) => void;
-    canPick: boolean;
-}) {
-    // Gộp tiêu chí của mọi người được chọn; ai không có tiêu chí nào thì ô đó để trống.
-    const criteriaNames = Array.from(new Set(
-        rows.flatMap((r) => r.readable.flatMap((e) => e.scores.map((s) => s.criteriaName))),
-    ));
+function ComparisonColumns({ rows, renderAction }: { rows: ComparisonRow[]; renderAction: (row: ComparisonRow) => React.ReactNode }) {
+    const criteriaNames = Array.from(new Set(rows.flatMap((r) => r.readable.flatMap((e) => e.scores.map((s) => s.criteriaName)))));
+    const criteriaAverage = (row: ComparisonRow, name: string) =>
+        average(row.readable.flatMap((e) => e.scores).filter((s) => s.criteriaName === name).map((s) => s.score));
 
-    const criteriaAverage = (row: ComparisonRow, name: string) => {
-        const scores = row.readable
-            .flatMap((e) => e.scores)
-            .filter((s) => s.criteriaName === name)
-            .map((s) => s.score);
-        return scores.length === 0 ? null : average(scores);
+    const cell: React.CSSProperties = { padding: "10px 12px", borderBottom: `1px solid ${COLORS.borderLight}`, verticalAlign: "top", fontSize: 13 };
+    const label: React.CSSProperties = { ...cell, color: COLORS.textSecondary, fontWeight: 500, width: 180 };
+    const bestOf = (values: (number | null)[]) => {
+        // Chỉ tô khi có ít nhất 2 người có điểm và điểm khác nhau.
+        const present = values.filter((v): v is number => v != null);
+        const max = Math.max(...present);
+        return (v: number | null) => present.length >= 2 && v === max && present.some((x) => x < max);
     };
-
-    const cellStyle: React.CSSProperties = {
-        padding: "8px 10px",
-        borderBottom: `1px solid ${COLORS.borderLight}`,
-        verticalAlign: "top",
-        fontSize: 13,
-    };
-    const labelStyle: React.CSSProperties = {
-        ...cellStyle,
-        color: COLORS.textSecondary,
-        fontWeight: 500,
-        whiteSpace: "nowrap",
+    const numberRow = (title: string, values: (number | null)[], format: (v: number) => string) => {
+        const isBest = bestOf(values);
+        return (
+            <tr key={title}>
+                <td style={label}>{title}</td>
+                {values.map((v, i) => (
+                    <td key={rows[i].application.id} style={{ ...cell, fontWeight: isBest(v) ? 700 : 400, color: isBest(v) ? COLORS.success : undefined }}>
+                        {v == null ? <span style={{ color: COLORS.textMuted }}>—</span> : format(v)}
+                    </td>
+                ))}
+            </tr>
+        );
     };
 
     return (
         <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
                 <thead>
                     <tr>
-                        <th style={{ ...labelStyle, width: 180, textAlign: "left" }} />
+                        <th style={{ ...label, textAlign: "left" }} />
                         {rows.map((r) => (
-                            <th key={r.application.id} style={{ ...cellStyle, minWidth: 220, textAlign: "left" }}>
-                                <div style={{ fontWeight: 700, fontSize: 14 }}>{r.application.candidateName}</div>
-                                <div style={{ fontSize: 12, color: COLORS.textMuted }}>
-                                    {fixedStageLabel(r.application.currentStageType)}
-                                </div>
+                            <th key={r.application.id} style={{ ...cell, textAlign: "left" }}>
+                                <div style={{ fontWeight: 700, fontSize: 15 }}>{r.application.candidateName}</div>
+                                <div style={{ fontSize: 12, color: COLORS.textMuted, fontWeight: 400 }}>{fixedStageLabel(r.application.currentStageType)}</div>
                             </th>
                         ))}
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td style={labelStyle}>Vị trí hiện tại</td>
+                        <td style={label}>Điểm AI</td>
                         {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                {r.candidate?.currentPosition || "—"}
+                            <td key={r.application.id} style={cell}>
+                                <AiScoreBadge score={r.application.aiScore} tier={r.application.aiTier}
+                                    status={r.application.aiStatus} injection={!!r.application.aiInjectionDetected} />
                             </td>
                         ))}
                     </tr>
-
                     <tr>
-                        <td style={labelStyle}>Học vấn</td>
+                        <td style={label}>Đề xuất người phỏng vấn</td>
+                        {rows.map((r) => {
+                            const recs = r.readable.filter((e) => e.overallRecommendation);
+                            return (
+                                <td key={r.application.id} style={cell}>
+                                    {recs.length === 0 ? <span style={{ color: COLORS.textMuted }}>Chưa đánh giá</span> : (
+                                        <Space direction="vertical" size={4}>
+                                            {recs.map((e) => (
+                                                <span key={e.id}>
+                                                    <Tag color={RECOMMENDATION_COLOR[e.overallRecommendation!]} style={{ margin: 0 }}>
+                                                        {RECOMMENDATION_LABEL[e.overallRecommendation!]}
+                                                    </Tag>
+                                                    <span style={{ fontSize: 12, color: COLORS.textMuted }}> · {e.interviewerName}</span>
+                                                </span>
+                                            ))}
+                                        </Space>
+                                    )}
+                                </td>
+                            );
+                        })}
+                    </tr>
+                    {numberRow("Điểm TB tiêu chí", rows.map((r) => r.averageCriteriaScore), (v) => `${v.toFixed(1)} / 5`)}
+                    {criteriaNames.map((name) => numberRow(name, rows.map((r) => criteriaAverage(r, name)), (v) => v.toFixed(1)))}
+                    <tr>
+                        <td style={label}>Lương đề xuất</td>
                         {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                {r.candidate?.educationLevelName || "—"}
+                            <td key={r.application.id} style={cell}>
+                                {r.salaryProposed == null ? <span style={{ color: COLORS.textMuted }}>—</span> : formatMoney(r.salaryProposed)}
                             </td>
                         ))}
                     </tr>
-
-                    {SHOW_SKILLS && <tr>
-                        <td style={labelStyle}>Kỹ năng</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                {r.candidate && r.candidate.skillNames.length > 0 ? (
-                                    <Space size={4} wrap>
-                                        {r.candidate.skillNames.map((skill) => (
-                                            <Tag key={skill} style={{ margin: 0 }}>{skill}</Tag>
-                                        ))}
-                                    </Space>
-                                ) : "—"}
-                            </td>
-                        ))}
-                    </tr>}
-
                     <tr>
-                        <td style={labelStyle}>Nguồn tuyển</td>
+                        <td style={label}>Nhận xét</td>
                         {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                {r.application.recruitmentSourceName || "—"}
-                            </td>
-                        ))}
-                    </tr>
-
-                    <tr>
-                        <td style={labelStyle}>Đề xuất của hội đồng</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                <Space size={4} wrap>
-                                    {r.readable.filter((e) => e.overallRecommendation).map((e) => (
-                                        <Tooltip key={e.id} title={e.interviewerName}>
-                                            <Tag
-                                                color={RECOMMENDATION_COLOR[e.overallRecommendation!]}
-                                                style={{ margin: 0 }}
-                                            >
-                                                {RECOMMENDATION_LABEL[e.overallRecommendation!]}
-                                            </Tag>
-                                        </Tooltip>
-                                    ))}
-                                    {r.readable.length === 0 && <span style={{ color: COLORS.textMuted }}>—</span>}
-                                </Space>
-                            </td>
-                        ))}
-                    </tr>
-
-                    <tr>
-                        <td style={labelStyle}>Điểm đề xuất</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={{ ...cellStyle, fontWeight: 600 }}>
-                                {r.recommendationScore == null ? "—" : `${r.recommendationScore.toFixed(2)} / 4`}
-                            </td>
-                        ))}
-                    </tr>
-
-                    <tr>
-                        <td style={labelStyle}>Điểm TB tiêu chí</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={{ ...cellStyle, fontWeight: 600 }}>
-                                {r.averageCriteriaScore == null ? "—" : `${r.averageCriteriaScore.toFixed(2)} / 5`}
-                            </td>
-                        ))}
-                    </tr>
-
-                    {criteriaNames.map((name) => {
-                        const values = rows.map((r) => criteriaAverage(r, name));
-                        const best = Math.max(...values.map((v) => v ?? -1));
-                        return (
-                            <tr key={name}>
-                                <td style={labelStyle}>{name}</td>
-                                {rows.map((r, i) => {
-                                    const v = values[i];
-                                    // Tô đậm người cao điểm nhất của tiêu chí, chỉ khi có chênh lệch thật.
-                                    const isBest = v != null && v === best && values.some((x) => (x ?? -1) < best);
-                                    return (
-                                        <td
-                                            key={r.application.id}
-                                            style={{
-                                                ...cellStyle,
-                                                fontWeight: isBest ? 700 : 400,
-                                                color: isBest ? COLORS.success : undefined,
-                                            }}
-                                        >
-                                            {v == null ? "—" : v.toFixed(1)}
-                                        </td>
-                                    );
-                                })}
-                            </tr>
-                        );
-                    })}
-
-                    <tr>
-                        <td style={labelStyle}>Lương đề xuất</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                {r.salaryProposed == null ? "Chưa đề xuất" : formatMoney(r.salaryProposed)}
-                            </td>
-                        ))}
-                    </tr>
-
-                    <tr>
-                        <td style={labelStyle}>Thời gian trong pipeline</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>{r.daysInPipeline} ngày</td>
-                        ))}
-                    </tr>
-
-                    <tr>
-                        <td style={labelStyle}>Trạng thái đề nghị</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={cellStyle}>
-                                {r.offer
-                                    ? <Tag color={statusMeta(OFFER_STATUS, r.offer.status).color} style={{ margin: 0 }}>
-                                        {statusMeta(OFFER_STATUS, r.offer.status).label}
-                                    </Tag>
-                                    : <span style={{ color: COLORS.textMuted }}>Chưa có</span>}
-                            </td>
-                        ))}
-                    </tr>
-
-                    <tr>
-                        <td style={labelStyle}>Nhận xét</td>
-                        {rows.map((r) => (
-                            <td key={r.application.id} style={{ ...cellStyle, whiteSpace: "pre-wrap" }}>
+                            <td key={r.application.id} style={{ ...cell, whiteSpace: "pre-wrap" }}>
                                 {r.readable.filter((e) => e.generalComment).map((e) => (
                                     <div key={e.id} style={{ marginBottom: 6 }}>
                                         <div style={{ fontSize: 11, color: COLORS.textMuted }}>{e.interviewerName}</div>
                                         {e.generalComment}
                                     </div>
                                 ))}
-                                {r.readable.every((e) => !e.generalComment) && (
-                                    <span style={{ color: COLORS.textMuted }}>—</span>
-                                )}
+                                {r.readable.every((e) => !e.generalComment) && <span style={{ color: COLORS.textMuted }}>—</span>}
                             </td>
                         ))}
                     </tr>
-
                     <tr>
-                        <td style={labelStyle} />
-                        {rows.map((r) => {
-                            const hasActiveOffer = r.offer != null && ACTIVE_OFFER_STATUSES.includes(r.offer.status);
-                            return (
-                                <td key={r.application.id} style={{ ...cellStyle, borderBottom: "none" }}>
-                                    <Button
-                                        type="primary"
-                                        size="small"
-                                        block
-                                        disabled={!canPick || hasActiveOffer}
-                                        onClick={() => onPick(r)}
-                                    >
-                                        {hasActiveOffer ? "Đã có đề nghị" : "Chọn người này"}
-                                    </Button>
-                                </td>
-                            );
-                        })}
+                        <td style={{ ...label, borderBottom: "none" }} />
+                        {rows.map((r) => <td key={r.application.id} style={{ ...cell, borderBottom: "none" }}>{renderAction(r)}</td>)}
                     </tr>
                 </tbody>
             </table>
@@ -703,20 +423,13 @@ function ComparisonColumns({
     );
 }
 
-/** Chi tiết từng bài chấm, để HR đọc nhận xét chứ không chỉ nhìn điểm tổng. */
+/** Từng phiếu đánh giá đã nộp: người chấm, đề xuất, điểm từng tiêu chí, nhận xét. */
 function EvaluationDetail({ row }: { row: ComparisonRow }) {
+    const submitted = row.evaluations.filter((e) => e.submittedAt != null);
     return (
         <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            {row.evaluations.map((e) => (
-                <div
-                    key={e.id}
-                    style={{
-                        border: `1px solid ${COLORS.borderLight}`,
-                        borderRadius: 8,
-                        padding: 10,
-                        background: "#fff",
-                    }}
-                >
+            {submitted.map((e) => (
+                <div key={e.id} style={{ border: `1px solid ${COLORS.borderLight}`, borderRadius: 8, padding: 10, background: "#fff" }}>
                     <Space wrap style={{ marginBottom: 6 }}>
                         <b>{e.interviewerName}</b>
                         {e.overallRecommendation && (
@@ -724,40 +437,23 @@ function EvaluationDetail({ row }: { row: ComparisonRow }) {
                                 {RECOMMENDATION_LABEL[e.overallRecommendation]}
                             </Tag>
                         )}
-                        {e.submittedAt ? (
-                            <span style={{ fontSize: 11, color: COLORS.textMuted }}>
-                                Nộp {dayjs(e.submittedAt).format("DD/MM/YYYY HH:mm")}
-                            </span>
-                        ) : (
-                            <Tag color="default" style={{ margin: 0 }}>Chưa nộp</Tag>
-                        )}
-                        {e.salaryProposed != null && (
-                            <span style={{ fontSize: 12 }}>
-                                Đề xuất lương: <b>{formatMoney(e.salaryProposed)}</b>
-                            </span>
-                        )}
+                        {e.salaryProposed != null && <span style={{ fontSize: 12 }}>Đề xuất lương: <b>{formatMoney(e.salaryProposed)}</b></span>}
+                        <span style={{ fontSize: 11, color: COLORS.textMuted }}>{dayjs(e.submittedAt).format("DD/MM/YYYY")}</span>
                     </Space>
-
                     {!e.contentVisible ? (
-                        <div style={{ fontSize: 12, color: COLORS.textMuted }}>
-                            Nội dung bài chấm này chưa mở khóa cho bạn.
-                        </div>
+                        <div style={{ fontSize: 12, color: COLORS.textMuted }}>Nội dung phiếu này chưa mở cho bạn.</div>
                     ) : (
                         <>
                             {e.scores.length > 0 && (
                                 <Space size={4} wrap style={{ marginBottom: 6 }}>
                                     {e.scores.map((s) => (
-                                        <Tooltip key={s.criteriaId} title={s.comment || "Không có nhận xét"}>
-                                            <Tag style={{ margin: 0 }}>
-                                                {s.criteriaName}: <b>{s.score}</b>
-                                            </Tag>
+                                        <Tooltip key={s.criteriaId} title={s.comment || undefined}>
+                                            <Tag style={{ margin: 0 }}>{s.criteriaName}: <b>{s.score}</b></Tag>
                                         </Tooltip>
                                     ))}
                                 </Space>
                             )}
-                            {e.generalComment && (
-                                <div style={{ fontSize: 12, whiteSpace: "pre-wrap" }}>{e.generalComment}</div>
-                            )}
+                            {e.generalComment && <div style={{ fontSize: 12, whiteSpace: "pre-wrap" }}>{e.generalComment}</div>}
                         </>
                     )}
                 </div>
@@ -766,58 +462,29 @@ function EvaluationDetail({ row }: { row: ComparisonRow }) {
     );
 }
 
-/** Dòng phụ dưới tên ứng viên: vị trí đang ứng tuyển và phòng ban của vị trí đó. */
-function positionLine(application: ApplicationResponse) {
-    const position = application.jobTitle || application.jobPostingTitle || "—";
-    return application.departmentName ? `${position} · ${application.departmentName}` : position;
-}
-
-function hasSubmitted(evaluations: EvaluationResponse[]) {
-    return evaluations.some((e) => e.submittedAt != null);
-}
-
 function average(values: number[]) {
-    if (values.length === 0) return null;
-    return values.reduce((sum, v) => sum + v, 0) / values.length;
+    return values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
-function buildRow(
-    application: ApplicationResponse,
-    evaluations: EvaluationResponse[],
-    offer: OfferResponse | null,
-    candidate: CandidateResponse | null,
-): ComparisonRow {
+function buildRow(application: ApplicationResponse, evaluations: EvaluationResponse[], offer: OfferResponse | null): ComparisonRow {
     const readable = evaluations.filter((e) => e.contentVisible && e.submittedAt != null);
-
-    const recommendationScore = average(
-        readable
-            .filter((e) => e.overallRecommendation)
-            .map((e) => RECOMMENDATION_WEIGHT[e.overallRecommendation!]),
-    );
-    const averageCriteriaScore = average(readable.flatMap((e) => e.scores.map((s) => s.score)));
-    const salaries = readable
-        .map((e) => e.salaryProposed)
-        .filter((v): v is number => v != null);
-
+    const salaries = readable.map((e) => e.salaryProposed).filter((v): v is number => v != null);
     return {
         application,
-        candidate,
         evaluations,
         readable,
-        recommendationScore,
-        averageCriteriaScore,
-        // Lấy mức cao nhất: đây là ngưỡng HR phải chốt được nếu muốn ứng viên nhận offer.
+        recommendationScore: average(readable.filter((e) => e.overallRecommendation).map((e) => RECOMMENDATION_WEIGHT[e.overallRecommendation!])),
+        averageCriteriaScore: average(readable.flatMap((e) => e.scores.map((s) => s.score))),
         salaryProposed: salaries.length > 0 ? Math.max(...salaries) : null,
-        daysInPipeline: dayjs().diff(dayjs(application.appliedAt), "day"),
         offer,
     };
 }
 
-/** Thứ tự gợi ý: đề xuất tốt hơn lên trước, hòa thì xét điểm tiêu chí rồi tới thâm niên hồ sơ. */
+/** Thứ tự gợi ý: giai đoạn xa hơn → đề xuất tốt hơn → điểm tiêu chí → điểm AI → nộp sớm hơn. */
 function compareRows(a: ComparisonRow, b: ComparisonRow) {
-    const byRecommendation = (b.recommendationScore ?? -1) - (a.recommendationScore ?? -1);
-    if (byRecommendation !== 0) return byRecommendation;
-    const byScore = (b.averageCriteriaScore ?? -1) - (a.averageCriteriaScore ?? -1);
-    if (byScore !== 0) return byScore;
-    return dayjs(a.application.appliedAt).valueOf() - dayjs(b.application.appliedAt).valueOf();
+    return (b.application.currentStageOrder - a.application.currentStageOrder)
+        || ((b.recommendationScore ?? -1) - (a.recommendationScore ?? -1))
+        || ((b.averageCriteriaScore ?? -1) - (a.averageCriteriaScore ?? -1))
+        || ((b.application.aiScore ?? -1) - (a.application.aiScore ?? -1))
+        || (dayjs(a.application.appliedAt).valueOf() - dayjs(b.application.appliedAt).valueOf());
 }

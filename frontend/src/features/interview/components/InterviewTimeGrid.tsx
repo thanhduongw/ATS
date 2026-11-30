@@ -157,6 +157,9 @@ export default function InterviewTimeGrid({
                     borderBottom: `1px solid ${COLORS.border}`,
                     background: "#FFFFFF",
                     flexShrink: 0,
+                    // Chừa đúng chỗ thanh cuộn như lưới giờ bên dưới để đường kẻ cột thẳng hàng.
+                    overflowY: "hidden",
+                    scrollbarGutter: "stable",
                 }}
             >
                 <div style={{ width: GUTTER_WIDTH, flexShrink: 0 }} />
@@ -213,7 +216,7 @@ export default function InterviewTimeGrid({
                             <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>
                                 {count > 0
                                     ? `${count} buổi${sessionCount > 0 ? ` · ${sessionCount} lô` : ""}`
-                                    : "—"}
+                                    : " "}
                             </div>
                         </div>
                     );
@@ -221,7 +224,7 @@ export default function InterviewTimeGrid({
             </div>
 
             {/* Lưới giờ */}
-            <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", background: "#FFFFFF" }}>
+            <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", scrollbarGutter: "stable", background: "#FFFFFF" }}>
                 <div style={{ display: "flex", position: "relative", height: gridHeight }}>
                     {/* Cột giờ bên trái */}
                     <div style={{ width: GUTTER_WIDTH, flexShrink: 0, position: "relative" }}>

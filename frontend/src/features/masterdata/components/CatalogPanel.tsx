@@ -177,7 +177,6 @@ export default function CatalogPanel({ config, breadcrumb }: Props) {
                         />
                     </ListFilters>
                 }
-                footnote={`${rows.length} mục`}
             >
                 <FitTable<CatalogItem>
                     rowKey="id"

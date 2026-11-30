@@ -62,10 +62,9 @@ function cardLine(app: ApplicationResponse, stage: FixedStage, iv: InterviewResp
             : offer.status === "ACCEPTED" ? "Ứng viên đã nhận" : "Thư mời";
         return { text: label, badge: offer.status === "DRAFT" ? "Chưa gửi" : null };
     }
-    const days = now.diff(dayjs(app.appliedAt), "day");
     return {
         text: `Ứng tuyển ${dayjs(app.appliedAt).format("DD/MM")}`,
-        badge: stage === "APPLIED" && days >= 2 ? `${days} ngày chưa xem` : stage === "SCREENING" && days >= 2 ? `${days} ngày` : null,
+        badge: null,
     };
 }
 

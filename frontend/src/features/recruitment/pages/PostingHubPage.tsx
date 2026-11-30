@@ -217,7 +217,7 @@ export default function PostingHubPage() {
         { title: "Giai đoạn", key: "stage", width: 150, render: (_, a) => <StageTag stageType={a.currentStageType} /> },
         { title: "Điểm AI", key: "ai", width: 170, render: (_, a) => <AiScoreBadge score={a.aiScore} tier={a.aiTier} status={a.aiStatus} /> },
         { title: "Phụ trách", key: "rec", width: 180, render: (_, a) => a.assignedRecruiterName ?? "—" },
-        { title: "Ngày ứng tuyển", key: "applied", width: 130, render: (_, a) => fullDate(a.appliedAt) },
+        { title: "Ngày ứng tuyển", key: "applied", width: 150, render: (_, a) => fullDate(a.appliedAt) },
         rowArrowColumn,
     ];
 

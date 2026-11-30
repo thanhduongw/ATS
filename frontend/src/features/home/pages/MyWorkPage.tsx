@@ -119,7 +119,6 @@ export default function MyWorkPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: "1 1 560px", minWidth: 0 }}>
                     <Panel
                         title="Việc cần làm"
-                        subtitle={isHr ? "Sắp xếp theo mức ưu tiên" : `${shown.length} việc đang chờ bạn`}
                         bodyGap={6}
                         extra={isHr ? (
                             <Segmented
@@ -213,7 +212,6 @@ function PostingsPanel({ data, isHr, myDept, onOpen }: { data: Data; isHr: boole
     return (
         <Panel
             title={isHr ? "Việc làm đang tuyển" : "Vị trí đang tuyển của phòng"}
-            subtitle={isHr ? "Ứng viên theo giai đoạn" : undefined}
             extra={isHr ? undefined : <span />}
         >
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>

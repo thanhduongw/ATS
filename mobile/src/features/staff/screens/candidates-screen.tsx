@@ -63,7 +63,7 @@ export function StaffCandidatesScreen() {
   const offers = useStaffOffers({ enabled: isHr });
   const [keyword, setKeyword] = useState("");
   const [hrTab, setHrTab] = useState<HrTab>((params.stage as HrTab) ?? "ALL");
-  const [hmTab, setHmTab] = useState<HmTab>("MINE");
+  const [hmTab, setHmTab] = useState<HmTab>("ALL");
   const [filters, setFilters] = useState<Filters>(DEFAULT);
   const [draft, setDraft] = useState<Filters>(DEFAULT);
   const [sheet, setSheet] = useState(false);

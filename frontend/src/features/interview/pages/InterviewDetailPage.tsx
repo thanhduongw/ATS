@@ -22,6 +22,7 @@ import { Avatar, InlineNotice, Panel, ScreenTitle, SmallDialog } from "../../../
 import StatusTag from "../../../components/ui/StatusTag";
 import { PageBreadcrumb } from "../../../components/ui/PageHeader";
 import { filterOptionByLabel } from "../../../app/text";
+import { SHOW_CALENDAR_FILE } from "../../../app/featureFlags";
 
 /**
  * R21 · Chi tiết buổi phỏng vấn (trang, thay InterviewDetailModal).
@@ -227,7 +228,7 @@ export default function InterviewDetailPage() {
             )}
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: 16, alignItems: "start" }}>
-                <Panel title="Người phỏng vấn" subtitle="Mỗi người nộp một phiếu đánh giá" bodyGap={0}>
+                <Panel title="Người phỏng vấn" bodyGap={0}>
                     {iv.interviewers.length === 0 && <span style={{ color: COLORS.textSecondary }}>Chưa có người phỏng vấn.</span>}
                     {iv.interviewers.map((p, i) => {
                         const u = person(p.interviewerId);
@@ -260,7 +261,7 @@ export default function InterviewDetailPage() {
                             : iv.candidateConfirmedAt ? `Đã xác nhận ${dayjs(iv.candidateConfirmedAt).format("DD/MM HH:mm")}` : iv.status === "HM_CONFIRMED" ? "Chờ ứng viên trả lời" : iv.status === "SCHEDULED" || iv.status === "HM_RESCHEDULE_PROPOSED" ? "Chưa gửi (chờ người phỏng vấn chốt giờ)" : "—"}
                     </Info>
                     {iv.note && <div style={{ padding: 12, borderRadius: 12, background: COLORS.fill, fontSize: 13, whiteSpace: "pre-wrap" }}>{iv.note}</div>}
-                    {!ended && <Button icon={<CalendarOutlined />} onClick={downloadIcs} style={{ alignSelf: "flex-start" }}>Tải tệp lịch (.ics)</Button>}
+                    {SHOW_CALENDAR_FILE && !ended && <Button icon={<CalendarOutlined />} onClick={downloadIcs} style={{ alignSelf: "flex-start" }}>Tải tệp lịch (.ics)</Button>}
                 </Panel>
             </div>
 

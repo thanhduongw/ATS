@@ -222,6 +222,8 @@ export default function OfferDetailPage() {
                         annualLeaveDays: offer.annualLeaveDays, reportingManager: offer.reportingManager, benefits: offer.benefits,
                         candidateVisibleNote: offer.candidateVisibleNote, responseDeadline: offer.responseDeadline,
                         requesterName: offer.requesterName,
+                        // Thư đã gửi ghi ngày gửi; bản nháp chưa gửi thì ghi hôm nay như khi soạn.
+                        letterDate: isDraft ? null : offer.approvedAt ?? offer.createdAt,
                     }} />
                 </Panel>
             </div>

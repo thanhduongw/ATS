@@ -358,7 +358,6 @@ export default function PipelinePanel() {
                     <ModalTitle
                         icon={<ApartmentOutlined />}
                         title="Tạo quy trình tuyển dụng"
-                        subtitle="Quy trình gồm các giai đoạn hồ sơ ứng viên sẽ đi qua"
                     />
                 }
                 open={createModalOpen}
@@ -386,7 +385,6 @@ export default function PipelinePanel() {
                     <ModalTitle
                         icon={<PlusOutlined />}
                         title="Thêm giai đoạn"
-                        subtitle="Giai đoạn mới sẽ được thêm vào cuối quy trình"
                     />
                 }
                 open={stageModalOpen}

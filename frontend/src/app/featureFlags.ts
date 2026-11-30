@@ -8,3 +8,9 @@
  * AI vẫn chấm CV dựa trên phần mô tả "Yêu cầu" của tin.
  */
 export const SHOW_SKILLS = false;
+
+/**
+ * Nút tải tệp lịch (.ics) — "Thêm vào lịch" / "Tải tệp lịch" ở lịch phỏng vấn (nhân viên, ứng viên) và thư mời
+ * nhận việc của ứng viên (quyết định 27/11/2026). Endpoint .ics ở interview-service vẫn giữ.
+ */
+export const SHOW_CALENDAR_FILE = false;

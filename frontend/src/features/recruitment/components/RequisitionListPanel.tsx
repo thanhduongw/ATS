@@ -39,7 +39,7 @@ export default function RequisitionListPanel() {
     const [hired, setHired] = useState<Record<number, number>>({});
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
-    const [tab, setTab] = useState<Tab>(isHm ? "CHANGES_REQUESTED" : "PENDING_APPROVAL");
+    const [tab, setTab] = useState<Tab>("ALL");
     const [keyword, setKeyword] = useState("");
     const [departmentId, setDepartmentId] = useState<number | undefined>();
 
@@ -174,7 +174,6 @@ export default function RequisitionListPanel() {
                     )}
                 </ListFilters>
             }
-            footnote={failed ? undefined : `${rows.length} yêu cầu`}
         >
             <FitTable<JobRequisitionResponse>
                 rowKey="id"

@@ -14,6 +14,7 @@ import { CandidateEmpty, CandidateLoadError } from "../../candidate/components/C
 import { canDecline, needsConfirm, useCandidatePortal } from "../../candidate/useCandidatePortal";
 import CandidateDeclineDialog from "../components/CandidateDeclineDialog";
 import { useCandidateShell } from "../../../layouts/candidateShell";
+import { SHOW_CALENDAR_FILE } from "../../../app/featureFlags";
 
 /**
  * C14 · Lịch phỏng vấn — danh sách (Sắp tới · Đã diễn ra). Bỏ C26 dạng tháng (quyết định 13/11/2026).
@@ -125,7 +126,7 @@ export default function CandidateInterviewsPage() {
                             {confirmed.interviewerNames.length > 0 && fact(<TeamOutlined />, confirmed.interviewerNames.join(", "))}
                         </div>
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-                            <Button size="large" icon={<DownloadOutlined />} onClick={() => ics(confirmed)} style={{ color: COLORS.primary }}>Thêm vào lịch (.ics)</Button>
+                            {SHOW_CALENDAR_FILE && <Button size="large" icon={<DownloadOutlined />} onClick={() => ics(confirmed)} style={{ color: COLORS.primary }}>Thêm vào lịch (.ics)</Button>}
                             <Button size="large" type="primary" onClick={() => setConfirmed(null)}>Về lịch phỏng vấn</Button>
                         </div>
                     </div>
@@ -192,7 +193,7 @@ export default function CandidateInterviewsPage() {
                                     {iv.status === "CANDIDATE_CONFIRMED" && iv.format === "ONLINE" && iv.meetingLink && (
                                         <Button type="primary" href={iv.meetingLink.startsWith("http") ? iv.meetingLink : `https://${iv.meetingLink}`} target="_blank" rel="noreferrer">Vào phòng họp</Button>
                                     )}
-                                    {iv.status !== "CANDIDATE_DECLINED" && (
+                                    {SHOW_CALENDAR_FILE && iv.status !== "CANDIDATE_DECLINED" && (
                                         <Button icon={<CalendarOutlined />} onClick={() => ics(iv)}>Thêm vào lịch</Button>
                                     )}
                                 </div>

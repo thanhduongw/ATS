@@ -56,7 +56,6 @@ export default function OfferDeclineModal({ open, offerId, onClose, onSuccess }:
         <ModalTitle
           icon={<StopOutlined />}
           title="Ứng viên từ chối đề nghị nhận việc"
-          subtitle="Ghi nhận lý do để phục vụ báo cáo tuyển dụng"
           accent={COLORS.warning}
         />
       }

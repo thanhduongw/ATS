@@ -27,7 +27,7 @@ export default function UsersPage() {
     const [departments, setDepartments] = useState<CatalogItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
-    const [tab, setTab] = useState<Tab>("ACTIVE");
+    const [tab, setTab] = useState<Tab>("ALL");
     const [keyword, setKeyword] = useState("");
     const [role, setRole] = useState<UserRole | undefined>();
     const [departmentId, setDepartmentId] = useState<number | undefined>();
@@ -85,7 +85,6 @@ export default function UsersPage() {
     return (
         <ListPage
             title="Người dùng"
-            subtitle="Tài khoản nội bộ · ứng viên tự đăng ký ở trang tuyển dụng"
             actions={<>
                 <Button icon={<SafetyOutlined />} style={{ color: COLORS.primary }} onClick={() => navigate("/admin/users/roles")}>
                     Vai trò & quyền
@@ -135,7 +134,6 @@ export default function UsersPage() {
                     />
                 </ListFilters>
             }
-            footnote={failed ? undefined : `${rows.length} tài khoản`}
         >
             <FitTable<UserSummaryResponse>
                 rowKey="id"

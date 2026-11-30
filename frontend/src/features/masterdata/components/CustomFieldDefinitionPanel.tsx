@@ -175,7 +175,6 @@ export default function CustomFieldDefinitionPanel() {
                     <ModalTitle
                         icon={editingItem ? <EditOutlined /> : <PlusOutlined />}
                         title={editingItem ? "Sửa trường tùy chỉnh" : "Thêm trường tùy chỉnh"}
-                        subtitle="Trường bổ sung hiển thị trên form hồ sơ ứng viên"
                     />
                 }
                 open={modalOpen}

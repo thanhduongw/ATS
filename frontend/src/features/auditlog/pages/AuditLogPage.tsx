@@ -73,11 +73,11 @@ export default function AuditLogPage() {
             ) : <span style={{ color: COLORS.textMuted }}>Hệ thống</span>,
         },
         {
-            title: "Hành động", dataIndex: "action", width: 220,
+            title: "Hành động", dataIndex: "action", width: 180,
             render: (v: string) => <span style={{ fontWeight: 500 }}>{AUDIT_ACTION_LABEL[v] ?? v}</span>,
         },
         {
-            title: "Đối tượng", key: "resource", width: 180,
+            title: "Đối tượng", key: "resource", width: 300,
             render: (_, l) => {
                 if (!l.resourceType) return "—";
                 const label = RESOURCE_TYPE_LABEL[l.resourceType] ?? l.resourceType;
@@ -102,7 +102,6 @@ export default function AuditLogPage() {
     return (
         <ListPage
             title="Nhật ký hệ thống"
-            subtitle="Thao tác quan trọng trong toàn doanh nghiệp"
             filters={
                 <ListFilters>
                     <Input
@@ -138,7 +137,6 @@ export default function AuditLogPage() {
                     />
                 </ListFilters>
             }
-            footnote={failed ? undefined : `${rows.length} thao tác`}
         >
             <FitTable<AuditLogResponse>
                 rowKey="id"

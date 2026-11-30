@@ -99,7 +99,6 @@ export default function ApplicationCreateModal({
         <ModalTitle
           icon={<FolderAddOutlined />}
           title="Thêm ứng viên vào tin tuyển dụng"
-          subtitle="Tạo hồ sơ ứng tuyển cho ứng viên đã có trong hệ thống"
         />
       }
       open={open}

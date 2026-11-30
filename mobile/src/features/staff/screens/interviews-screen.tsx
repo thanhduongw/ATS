@@ -91,7 +91,7 @@ export function StaffInterviewsScreen() {
   });
 
   const mid = new Date(week + 3 * DAY);
-  const subtitle = isHr ? L.subtitleHr(`${mid.getMonth() + 1}/${mid.getFullYear()}`, inWeek.length) : L.subtitleHm;
+  const subtitle = isHr ? L.subtitleHr(`${mid.getMonth() + 1}/${mid.getFullYear()}`, inWeek.length) : undefined;
 
   const strip = (
     <View style={styles.strip}>

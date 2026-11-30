@@ -765,7 +765,6 @@ export const STRINGS = {
     schedule: {
       title: "Lịch phỏng vấn",
       subtitleHr: (month: string, n: number) => `Tháng ${month} · tuần này ${n} buổi`,
-      subtitleHm: "Các buổi bạn được phân công",
       prevWeek: "Tuần trước",
       nextWeek: "Tuần sau",
       todayPrefix: "Hôm nay",

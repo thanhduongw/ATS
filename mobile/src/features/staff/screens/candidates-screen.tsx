@@ -177,11 +177,7 @@ export function StaffCandidatesScreen() {
     <>
       <ScreenHeader
         title={C.title}
-        subtitle={
-          deptName
-            ? `${deptName} · ${C.subtitle(active.length)}`
-            : C.subtitle(active.length)
-        }
+        subtitle={deptName ?? undefined}
         actions={
           <IconButton
             icon="bell"

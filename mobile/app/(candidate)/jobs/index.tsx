@@ -95,7 +95,7 @@ export default function JobsScreen() {
 
   const header = (
     <View style={styles.header}>
-      <PageTitle eyebrow={S.eyebrow} title={S.title} subtitle={S.subtitle} />
+      <PageTitle eyebrow={S.eyebrow} title={S.title} />
       <View style={styles.searchRow}>
         <View style={styles.flex}>
           <SearchField

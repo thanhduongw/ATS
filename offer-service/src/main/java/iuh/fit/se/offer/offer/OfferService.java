@@ -171,6 +171,11 @@ public class OfferService {
                 buildCatalogMap(masterDataServiceClient.getRejectionReasons()));
     }
 
+    /**
+     * Tạo thư mời (bản nháp). Vòng đời: DRAFT → APPROVED (đã gửi) → ACCEPTED / DECLINED / EXPIRED;
+     * thư cũ còn đi đường DRAFT → PENDING_APPROVAL → APPROVED / REJECTED. Mỗi hồ sơ chỉ có một thư
+     * "đang sống" tại một thời điểm, và thư chiếm một suất tuyển của tin nên phải kiểm còn suất trước khi tạo.
+     */
     @Transactional
     public OfferResponse create(CurrentUser actor, OfferCreateRequest req) {
         AuthorizationPolicy.requireHr(actor);
@@ -360,6 +365,10 @@ public class OfferService {
         return getById(id);
     }
 
+    /**
+     * Ứng viên nhận thư. Service này chỉ đổi trạng thái thư rồi phát sự kiện; việc chuyển hồ sơ sang "Đã tuyển"
+     * và đóng các đơn khác của ứng viên do application-service xử lý khi nhận sự kiện.
+     */
     @Transactional
     public CandidateOfferResponse accept(Long id, CurrentUser actor) {
         Offer offer = findById(id);

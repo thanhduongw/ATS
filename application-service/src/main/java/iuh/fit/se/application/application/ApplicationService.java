@@ -450,6 +450,11 @@ public class ApplicationService {
         );
     }
 
+    /**
+     * Tạo đơn ứng tuyển, dùng chung cho ứng viên tự nộp và HR thêm hộ. Hai nhánh khác nhau ở: có cần đồng ý
+     * xử lý dữ liệu không, ai là ứng viên, và CV nào được dùng. Các kiểm tra trùng đơn / đã nhận việc chạy
+     * trước khi gọi masterdata để lỗi nghiệp vụ trả về nhanh, không tốn lời gọi sang service khác.
+     */
     @Transactional
     public ApplicationResponse create(CurrentUser actor, ApplicationCreateRequest req) {
         boolean candidateSelfApply = AuthorizationPolicy.roleOf(actor) == AuthorizationPolicy.Role.CANDIDATE;
@@ -571,6 +576,7 @@ public class ApplicationService {
         PipelineResponse pipeline = masterDataServiceClient.getPipelineById(
                 resolvePipelineId(application));
 
+        // Chỉ tiến từng bước theo stageOrder; muốn loại thì dùng reject, không nhảy cóc tới bước cuối.
         int nextOrder = application.getCurrentStageOrder() + 1;
         PipelineStageResponse nextStage = pipeline.stages().stream()
                 .filter(s -> s.stageOrder().equals(nextOrder))
@@ -665,6 +671,8 @@ public class ApplicationService {
         return buildDetailedResponse(true, application);
     }
 
+    // Thao tác hàng loạt: mỗi id chạy độc lập (xem runBulk) và vẫn qua đủ kiểm tra như thao tác đơn lẻ,
+    // ví dụ bulkAdvanceStage vẫn đòi có đánh giá trước khi sang giai đoạn Thư mời.
     @Transactional
     public BulkOperationResponse bulkAdvanceStage(Long actorUserId, BulkAdvanceStageRequest req) {
         return runBulk(req.ids(), id -> {

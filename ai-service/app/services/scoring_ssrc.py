@@ -60,6 +60,8 @@ def _fmt(x: float) -> str:
 def classify(total: float, scores: dict[str, int], thresholds: Thresholds, *,
              injection_detected: bool = False) -> tuple[Tier, str]:
     """Trả (xếp loại, lý do tiếng Việt nêu luật đã áp dụng)."""
+    # Các luật hạ bậc chỉ áp dụng cho nhánh đủ điểm Phù hợp, và chỉ hạ xuống Chưa phân loại để HR xem lại;
+    # không có luật nào nâng một hồ sơ lên Phù hợp.
     if total >= thresholds.fit:
         low = [k for k in CRITERION_KEYS if scores.get(k) == 1]
         if low:
@@ -89,6 +91,8 @@ def build_result(
     injection_patterns: list[str] | None = None,
 ) -> ScoreResult:
     """Ghép kết quả của AI với điểm tổng và xếp loại do code tính."""
+    # AI chỉ cho điểm 1–5 từng tiêu chí; điểm tổng và xếp loại luôn do code tính để kết quả lặp lại được.
+    # Tiêu chí không áp dụng (score = None, vd chứng chỉ N/A) bị bỏ khỏi phép trung bình.
     criteria: list[CriterionResult] = []
     scores: dict[str, int] = {}
     for key in CRITERION_KEYS:

@@ -69,6 +69,10 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Cửa xác thực duy nhất của hệ thống: các service phía sau tin hoàn toàn vào header X-User-*.
+     * Vì vậy mọi request (kể cả công khai) đều bị xoá header này trước, rồi chỉ đặt lại từ JWT đã kiểm chữ ký.
+     */
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         if (CorsUtils.isPreFlightRequest(exchange.getRequest()) || isPublicRequest(exchange)) {
@@ -166,6 +170,10 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         return false;
     }
 
+    /**
+     * Danh sách đường dẫn không cần JWT. Thêm API công khai mới ở service thì phải thêm vào đây,
+     * nếu không gateway sẽ trả 401 trước khi request tới service.
+     */
     private boolean isPublicRequest(ServerWebExchange exchange) {
         String path = exchange.getRequest().getURI().getPath();
         HttpMethod method = exchange.getRequest().getMethod();
@@ -219,6 +227,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         return exchange.getResponse().setComplete();
     }
 
+    // Order âm để chạy trước các filter định tuyến, đảm bảo header danh tính đã được làm sạch.
     @Override
     public int getOrder() {
         return -1;

@@ -28,6 +28,11 @@ public class TrustedHeaderAuthenticationFilter extends OncePerRequestFilter {
             "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER", "CANDIDATE", "SYSTEM"
     );
 
+    /**
+     * Dựng người dùng đăng nhập từ header do gateway gắn (gateway đã kiểm JWT), không tự kiểm lại token.
+     * Không có header nào thì cho qua như khách; có header mà sai định dạng thì từ chối 401.
+     * Context được dọn ở finally để không rò người dùng sang request khác trên cùng luồng.
+     */
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,

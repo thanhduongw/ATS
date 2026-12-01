@@ -27,6 +27,8 @@ export interface OfferLetterData {
     candidateVisibleNote?: string | null;
     responseDeadline?: string | null;
     requesterName?: string | null;
+    /** Ngày ghi trên thư: ngày gửi (đã duyệt) hoặc ngày soạn; bỏ trống khi đang soạn thì lấy hôm nay. */
+    letterDate?: string | null;
 }
 
 const PAY: Record<string, string> = { MONTHLY: " đồng/tháng", YEARLY: " đồng/năm" };
@@ -48,7 +50,7 @@ export default function OfferLetterPreview({ data }: { data: OfferLetterData }) 
         }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
                 <b>{data.company || "Công ty"}</b>
-                <span style={{ color: COLORS.textSecondary, fontSize: 12 }}>{city}, ngày {dayjs().format("DD/MM/YYYY")}</span>
+                <span style={{ color: COLORS.textSecondary, fontSize: 12 }}>{city}, ngày {dayjs(data.letterDate ?? undefined).format("DD/MM/YYYY")}</span>
             </div>
             <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>THƯ MỜI NHẬN VIỆC</div>
             <p style={{ margin: "0 0 8px" }}>Kính gửi anh/chị <b>{data.candidateName || "…"}</b>,</p>

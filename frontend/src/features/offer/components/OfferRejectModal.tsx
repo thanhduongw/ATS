@@ -49,7 +49,6 @@ export default function OfferRejectModal({ open, offerId, onClose, onSuccess }: 
         <ModalTitle
           icon={<CloseCircleOutlined />}
           title="Từ chối phê duyệt đề nghị nhận việc"
-          subtitle="Nêu rõ lý do để HR điều chỉnh và gửi duyệt lại"
           accent={COLORS.error}
         />
       }

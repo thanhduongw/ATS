@@ -97,15 +97,20 @@ export default function CompanyOverviewPage() {
     }, [data, period, prev]);
 
     const columns: ColumnsType<DeptRow> = [
-        { title: "Phòng ban", dataIndex: "name", ellipsis: true, render: (v: string) => <span style={{ fontWeight: 600 }}>{v}</span> },
         {
-            title: "Đại diện", key: "rep", ellipsis: true,
-            render: (_, r) => r.rep ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
-                    <Avatar name={r.rep.name} colorKey={r.rep.id} size={24} />
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.rep.name}</span>
+            // Tên phòng + đại diện gộp một cột (dòng phụ): bảng nằm cạnh khối phễu nên hẹp, tách hai cột thì cả hai tên bị cắt.
+            title: "Phòng ban · đại diện", key: "name",
+            render: (_, r) => (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 10, maxWidth: "100%", minWidth: 0 }}>
+                    {r.rep && <Avatar name={r.rep.name} colorKey={r.rep.id} size={28} />}
+                    <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                        <span style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
+                        {r.rep
+                            ? <span style={{ fontSize: 12, color: COLORS.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.rep.name}</span>
+                            : <span style={{ fontSize: 12, color: COLORS.warning }}>Chưa có đại diện</span>}
+                    </span>
                 </span>
-            ) : <span style={{ color: COLORS.warning }}>Chưa có đại diện</span>,
+            ),
         },
         { title: "Đang tuyển", dataIndex: "openPositions", width: 84, align: "right", onHeaderCell: () => ({ style: { whiteSpace: "nowrap" } }) },
         { title: "Còn cần", dataIndex: "remaining", width: 70, align: "right", onHeaderCell: () => ({ style: { whiteSpace: "nowrap" } }) },
@@ -132,7 +137,6 @@ export default function CompanyOverviewPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <ScreenTitle
                 title="Tổng quan"
-                subtitle="Số liệu tổng hợp · không hiển thị hồ sơ ứng viên"
                 actions={<>
                     <span style={{ fontSize: 13, color: COLORS.textSecondary }}>Thời gian:</span>
                     <Select value={periodKey} onChange={setPeriodKey} style={{ width: 140 }}
@@ -157,7 +161,7 @@ export default function CompanyOverviewPage() {
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.2fr) minmax(280px, 1fr)", gap: 16, alignItems: "start" }}>
             <div className="fit-scope-depts">
-            <Panel title="Theo phòng ban" subtitle={`Việc làm đang mở hoặc tạm dừng · ${period.label}`} bodyGap={0}>
+            <Panel title="Theo phòng ban" bodyGap={0}>
                 <FitTable<DeptRow>
                     fitScope=".fit-scope-depts"
                     rowKey="id"
@@ -173,7 +177,7 @@ export default function CompanyOverviewPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <Panel title="Phễu tuyển dụng toàn công ty" subtitle={period.from ? `Hồ sơ nộp trong ${period.label} đã tới từng giai đoạn` : "Mọi hồ sơ đã tới từng giai đoạn"} bodyGap={7}>
+                <Panel title="Phễu tuyển dụng toàn công ty" bodyGap={7}>
                     {m.funnel.map(({ stage, count }) => (
                         <div key={stage} style={{ display: "grid", gridTemplateColumns: "76px 1fr 36px", alignItems: "center", gap: 10 }}>
                             <span style={{ fontSize: 13 }}>{FIXED_STAGE_LABEL[stage]}</span>

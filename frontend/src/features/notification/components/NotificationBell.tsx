@@ -181,6 +181,15 @@ export default function NotificationBell() {
                                 <span style={{ fontSize: 14, fontWeight: item.read ? 500 : 600, color: item.read ? COLORS.textSecondary : COLORS.textPrimary }}>
                                     {item.title}
                                 </span>
+                                {/* Nội dung cụ thể (ai, vị trí nào) — chỉ tiêu đề thì các mục "Hồ sơ ứng tuyển mới" giống hệt nhau. */}
+                                {item.message && (
+                                    <span style={{
+                                        fontSize: 13, color: COLORS.textSecondary,
+                                        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                                    }}>
+                                        {item.message}
+                                    </span>
+                                )}
                                 <span style={{ fontSize: 12, color: COLORS.textMuted }}>{relativeTime(item.createdAt)}</span>
                             </div>
                         </div>

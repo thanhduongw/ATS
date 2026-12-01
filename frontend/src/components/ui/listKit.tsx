@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { scrollParent } from "./useFitPageSize";
 import { COLORS, RADIUS } from "../../app/theme";
 import { ScreenTitle } from "./designKit";
 
@@ -84,6 +85,34 @@ export default function ListPage({
     /** Dòng phụ dưới thanh lọc, ví dụ "13 tài khoản". */
     footnote?: ReactNode;
 }) {
+    // Khung trắng kéo dài tới sát đáy vùng nội dung (không để khoảng xám dưới bảng); thanh phân trang nằm ở
+    // đáy khung (CSS .list-card trong index.css).
+    const cardRef = useRef<HTMLElement>(null);
+    const [minHeight, setMinHeight] = useState<number | undefined>(undefined);
+    const fill = () => {
+        const el = cardRef.current;
+        if (!el) return;
+        const scroller = scrollParent(el);
+        const bottom = scroller
+            ? scroller.getBoundingClientRect().bottom - parseFloat(getComputedStyle(scroller).paddingBottom || "0")
+            : window.innerHeight;
+        // Phần nằm DƯỚI khung (vd. dòng ghi chú của Danh mục) vẫn phải nằm trong màn hình: trừ chiều cao của nó.
+        const rect = el.getBoundingClientRect();
+        const kids = scroller ? [...scroller.children] : [document.body];
+        const contentBottom = Math.max(rect.bottom, ...kids.map((k) => k.getBoundingClientRect().bottom));
+        const after = Math.max(0, contentBottom - rect.bottom);
+        const h = Math.floor(bottom - rect.top - after - (scroller ? 0 : 16));
+        setMinHeight((cur) => (cur === h ? cur : h));
+    };
+    useLayoutEffect(fill);
+    useEffect(() => {
+        const scroller = scrollParent(cardRef.current);
+        const ro = new ResizeObserver(() => fill());
+        if (scroller) ro.observe(scroller);
+        window.addEventListener("resize", fill);
+        return () => { ro.disconnect(); window.removeEventListener("resize", fill); };
+    }, []);
+
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <ScreenTitle title={title} subtitle={subtitle} actions={actions} />
@@ -94,7 +123,10 @@ export default function ListPage({
                     {footnote && <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{footnote}</span>}
                 </div>
             )}
-            <section style={{ background: COLORS.cardBg, borderRadius: RADIUS.lg, overflow: "hidden" }}>{children}</section>
+            <section ref={cardRef} data-fit-stretch className="list-card"
+                style={{ background: COLORS.cardBg, borderRadius: RADIUS.lg, overflow: "hidden", minHeight }}>
+                {children}
+            </section>
         </div>
     );
 }

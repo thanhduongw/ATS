@@ -58,7 +58,7 @@ export default function PostingListPanel() {
     const [loading, setLoading] = useState(true);
     /** Không đếm được số ứng viên (application-service lỗi) → cột ứng viên hiện "—" thay vì 0. */
     const [countsFailed, setCountsFailed] = useState(false);
-    const [tab, setTab] = useState<Tab>("OPEN");
+    const [tab, setTab] = useState<Tab>("ALL");
     const [keyword, setKeyword] = useState("");
     const [departmentId, setDepartmentId] = useState<number | undefined>();
     const [now] = useState(() => Date.now());
@@ -205,7 +205,6 @@ export default function PostingListPanel() {
                     />
                 </ListFilters>
             }
-            footnote={`${rows.length} việc làm`}
         >
             <FitTable<JobPostingResponse>
                 rowKey="id"

@@ -9,7 +9,7 @@ import { QueryList } from "@/components/ui/query-list";
 import { PageTitle } from "@/components/ui/screen-chrome";
 import { FilterChips, type ChipOption } from "@/components/ui/search-and-filters";
 import { Card, Divider } from "@/components/ui/surfaces";
-import { StatusChip, Tag } from "@/components/ui/status-chip";
+import { StatusChip } from "@/components/ui/status-chip";
 import { Icon } from "@/components/ui/icon";
 import { STRINGS } from "@/lib/strings";
 import { useNow } from "@/lib/use-now";
@@ -69,7 +69,7 @@ export default function ApplicationsScreen() {
         renderItem={({ item }) => <ApplicationCard app={item} waiting={item.id != null && waiting.has(item.id)} />}
         header={
           <View style={styles.header}>
-            <PageTitle eyebrow={S.eyebrow} title={S.title} subtitle={S.subtitle} />
+            <PageTitle eyebrow={S.eyebrow} title={S.title} />
             {all.length ? (
               <>
                 <View style={styles.stats}>
@@ -115,7 +115,7 @@ function ApplicationCard({ app, waiting }: { app: CandidateApplication; waiting:
       onPress={() => app.id != null && router.push({ pathname: "/applications/[id]", params: { id: String(app.id) } })}
     >
       <View style={styles.row}>
-        {app.id != null ? <Tag label={S.code(app.id)} /> : <View />}
+        <View />
         <Text style={styles.date}>{formatDate(app.appliedAt)}</Text>
       </View>
       <View style={styles.titleBlock}>

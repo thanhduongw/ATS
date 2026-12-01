@@ -81,7 +81,7 @@ export default function PositionResultPage() {
                 </div>
             </div>
 
-            <Panel title="Phễu tuyển dụng" subtitle="Số ứng viên đã đi tới từng giai đoạn" bodyGap={10}>
+            <Panel title="Phễu tuyển dụng" bodyGap={10}>
                 {funnel.map(({ s, n }) => (
                     <div key={s} style={{ display: "grid", gridTemplateColumns: "100px 1fr 40px", alignItems: "center", gap: 12 }}>
                         <span style={{ fontSize: 13 }}>{FIXED_STAGE_LABEL[s]}</span>

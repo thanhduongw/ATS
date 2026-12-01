@@ -57,7 +57,7 @@ export function StaffRequisitionsScreen() {
   const postings = useStaffPostings();
   const apps = useStaffApplications();
   const depts = useDepartmentNames();
-  const [hrKey, setHrKey] = useState<HrKey>("PENDING");
+  const [hrKey, setHrKey] = useState<HrKey>("ALL");
   const [hmKey, setHmKey] = useState<HmKey>("ALL");
 
   const base = useMemo(

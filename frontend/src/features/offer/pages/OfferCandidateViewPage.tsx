@@ -21,6 +21,7 @@ import { formatMoney } from "../../../app/money";
 import { InlineNotice, Panel, SmallDialog } from "../../../components/ui/designKit";
 import StatusTag from "../../../components/ui/StatusTag";
 import { useBareCandidatePage, useCandidateShell } from "../../../layouts/candidateShell";
+import { SHOW_CALENDAR_FILE } from "../../../app/featureFlags";
 
 /**
  * C16 · Chi tiết thư mời (dải màu xanh đậm) · C21 chấp nhận kèm ô "Tôi đã đọc và đồng ý" ·
@@ -187,10 +188,10 @@ export default function OfferCandidateViewPage() {
                     </div>
                 </section>
                 <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 20 }}>
-                    <Button size="large" icon={<CalendarOutlined />} onClick={() => downloadIcs({
+                    {SHOW_CALENDAR_FILE && <Button size="large" icon={<CalendarOutlined />} onClick={() => downloadIcs({
                         uid: `offer-${offer.id}`, title: `Ngày đầu tiên · ${offer.jobTitle ?? ""}`,
                         start: dayjs(`${offer.startDate}T${(offer.startTime ?? "08:30").slice(0, 5)}`).toISOString(), durationMinutes: 60, location: workplace || null,
-                    })}>Thêm vào lịch</Button>
+                    })}>Thêm vào lịch</Button>}
                     <Button size="large" icon={<DownloadOutlined />} loading={downloading} onClick={downloadPdf}>Tải thư mời PDF</Button>
                     <Button size="large" type="primary" onClick={() => navigate("/my-home")}>Về trang tổng quan</Button>
                 </div>

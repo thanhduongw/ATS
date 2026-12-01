@@ -29,7 +29,7 @@ export interface FitOptions {
 
 const PAGINATION_RESERVE = 72;
 
-function scrollParent(el: HTMLElement | null): HTMLElement | null {
+export function scrollParent(el: HTMLElement | null): HTMLElement | null {
     let p = el?.parentElement ?? null;
     while (p) {
         const oy = getComputedStyle(p).overflowY;
@@ -65,7 +65,19 @@ export function useFitPageSize(ref: RefObject<HTMLElement | null>, opts: FitOpti
         const scrollTop = scroller ? scroller.scrollTop : window.scrollY;
         const scopeEl = scope ? el.closest<HTMLElement>(scope) : null;
         const kids = scopeEl ? [scopeEl] : scroller ? [...scroller.children] : [document.body];
-        const contentBottom = Math.max(el.getBoundingClientRect().bottom, ...kids.map((k) => k.getBoundingClientRect().bottom)) + scrollTop;
+        // Khung danh sách kéo giãn tới đáy màn hình (ListPage, data-fit-stretch) thì đáy của nó không phải nội dung:
+        // đo đáy nội dung bên trong nó, cộng phần đệm dưới dành cho thanh phân trang.
+        const naturalBottom = (k: Element) => {
+            const stretch = k.matches("[data-fit-stretch]") ? k : k.querySelector("[data-fit-stretch]");
+            if (!stretch) return k.getBoundingClientRect().bottom;
+            const inner = [...stretch.children].map((c) => c.getBoundingClientRect().bottom);
+            const pad = parseFloat(getComputedStyle(stretch).paddingBottom || "0");
+            const natural = (inner.length ? Math.max(...inner) : stretch.getBoundingClientRect().top) + pad;
+            // Trừ đúng phần khung bị kéo giãn thêm; phần nằm dưới khung (ghi chú) vẫn được tính.
+            const excess = Math.max(0, stretch.getBoundingClientRect().bottom - natural);
+            return k.getBoundingClientRect().bottom - excess;
+        };
+        const contentBottom = Math.max(el.getBoundingClientRect().bottom, ...kids.map(naturalBottom)) + scrollTop;
         const spare = limit - contentBottom;
         setSize((cur) => {
             const rendered = heights.length;

@@ -15,7 +15,6 @@ x-java-service: &java-service
   depends_on:
     postgres: { condition: service_healthy }
     rabbitmq: { condition: service_healthy }
-    redis: { condition: service_started }
   logging: &logging
     driver: json-file
     options: { max-size: "20m", max-file: "5" }
@@ -29,7 +28,6 @@ x-java-env: &java-env
   SPRING_RABBITMQ_HOST: rabbitmq
   SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:?RABBITMQ_USER chưa đặt trong .env}
   SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD chưa đặt trong .env}
-  SPRING_DATA_REDIS_HOST: redis
   JWT_SECRET: ${JWT_SECRET:?JWT_SECRET chưa đặt trong .env}
   SERVICES_AUTH_SERVICE_URL: http://auth-service:8081
   SERVICES_MASTERDATA_SERVICE_URL: http://masterdata-service:8082
@@ -85,6 +83,8 @@ services:
     networks: [ats-network]
     logging: *logging
 
+  # Chỉ api-gateway dùng: đếm số lần gọi API đăng nhập / đăng ký / OTP (chống dò mật khẩu, spam email).
+  # Dữ liệu tạm, không cần lưu xuống đĩa.
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -181,7 +181,9 @@ services:
     environment:
       <<: *java-env
       APP_PUBLIC_ORIGIN: ${PUBLIC_URL}
+      SPRING_DATA_REDIS_HOST: redis
     depends_on:
+      - redis
       - auth-service
       - masterdata-service
       - recruitment-service

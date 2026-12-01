@@ -5,6 +5,13 @@ spring:
   application:
     name: api-gateway
 
+  # Redis chỉ dùng để đếm số lần gọi API xác thực (AuthRateLimitFilter). Host lấy từ
+  # SPRING_DATA_REDIS_HOST (Docker: redis). Timeout ngắn để Redis chậm không kéo chậm đăng nhập.
+  data:
+    redis:
+      timeout: 500ms
+      connect-timeout: 1s
+
   cloud:
     gateway:
       globalcors:
@@ -116,5 +123,8 @@ springdoc:
         url: /api/v1/ai/openapi.json
 
 app:
+  rate-limit:
+    # Số proxy đứng trước gateway: Caddy → nginx của frontend.
+    trusted-proxies: 2
   jwt:
     secret: ${JWT_SECRET:thay-bang-chuoi-bi-mat-it-nhat-256-bit-truoc-khi-deploy-thuc-te}

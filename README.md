@@ -105,7 +105,7 @@ Mô tả đầy đủ hơn: [ATS_CURRENT_ARCHITECTURE.md](ATS_CURRENT_ARCHITECTU
 
 - Java 21, Spring Boot 3, Spring Security, Spring Data JPA, Flyway.
 - Spring Cloud Gateway và JJWT.
-- PostgreSQL 16, RabbitMQ, Redis.
+- PostgreSQL 16, RabbitMQ, Redis (api-gateway giới hạn số lần gọi API đăng nhập / đăng ký / OTP theo IP).
 - React 19, TypeScript, Vite, Redux Toolkit, Ant Design.
 - Docker Compose cho môi trường local/demo.
 

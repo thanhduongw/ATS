@@ -20,6 +20,7 @@ public final class EmailLayout {
         public Brand {
             companyName = companyName == null || companyName.isBlank() ? "Bộ phận Tuyển dụng" : companyName.trim();
             color = color != null && HEX_COLOR.matcher(color.trim()).matches() ? color.trim() : DEFAULT_COLOR;
+            // Chỉ nhận logo https: ảnh http bị nhiều trình đọc mail chặn và có thể lộ nội dung thư.
             logoUrl = logoUrl != null && logoUrl.startsWith("https://") ? logoUrl : null;
         }
     }
@@ -53,6 +54,7 @@ public final class EmailLayout {
                 ? "<img src=\"" + escape(brand.logoUrl()) + "\" alt=\"" + escape(brand.companyName())
                 + "\" height=\"36\" style=\"display:block;height:36px;max-width:200px;border:0;\">"
                 : "<span style=\"font-size:18px;font-weight:700;color:#FFFFFF;\">" + escape(brand.companyName()) + "</span>";
+        // Có logo thì nền đầu thư trắng cho logo dễ nhìn; không có thì dùng màu thương hiệu và chữ trắng.
         String headerBg = brand.logoUrl() != null ? "#FFFFFF" : brand.color();
         return "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + escape(subject) + "</title></head>"

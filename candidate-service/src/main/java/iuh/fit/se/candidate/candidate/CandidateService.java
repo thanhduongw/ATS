@@ -49,6 +49,12 @@ public class CandidateService {
     private final S3Service s3Service;
     private final AuditEventPublisher auditEventPublisher;
 
+    /**
+     * Tạo hồ sơ ứng viên khi có tài khoản mới đăng ký (sự kiện từ auth-service). Phải chạy lặp lại an toàn
+     * vì sự kiện có thể giao nhiều lần, và HR có thể đã tạo sẵn hồ sơ theo email: nên thứ tự là
+     * (1) đã gắn đúng tài khoản thì trả luôn, (2) trùng email thì gắn tài khoản vào hồ sơ có sẵn
+     * (từ chối nếu hồ sơ đó đã thuộc tài khoản khác), (3) không có gì mới tạo.
+     */
     @Transactional
     public Candidate provisionRegisteredCandidate(CandidateRegisteredEvent event) {
         Candidate byUser = candidateRepository.findByUserIdAndDeletedAtIsNull(event.userId())
@@ -99,6 +105,8 @@ public class CandidateService {
                         .toList();
 
         Specification<Candidate> spec = CandidateSpecifications.build(keyword, hasCv, matchedSkillIds, poolStatus);
+        // Phạm vi xem: quản trị và HR thấy cả kho; vai trò khác chỉ thấy ứng viên có đơn thuộc phạm vi của mình
+        // (application-service quyết định). Không có ai trong phạm vi thì trả trang rỗng, không truy vấn tiếp.
         // COMPANY_ADMIN va HR (RECRUITER) xem duoc toan bo kho ung vien, ke ca ung vien
         // chua nop don nao (talent pool) - nen khong loc theo danh sach ung vien co the tiep can.
         if (!seesEveryCandidate(actor)) {

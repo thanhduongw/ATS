@@ -146,6 +146,11 @@ public class InterviewService {
 
 
 
+    /**
+     * HR tạo một buổi phỏng vấn. Trạng thái ban đầu SCHEDULED = chờ phòng ban xác nhận giờ; ứng viên
+     * chỉ được báo sau khi phòng ban chốt (HM_CONFIRMED). Riêng khi người tạo cũng là người phỏng vấn thì
+     * coi như đã chốt ngay, bỏ qua bước chờ.
+     */
     @Transactional
     public InterviewResponse create(CurrentUser actor, InterviewCreateRequest req) {
         AuthorizationPolicy.requireHr(actor);
@@ -325,6 +330,8 @@ public class InterviewService {
                         "Hồ sơ của " + application.candidateName() + " chưa vượt qua Sàng lọc CV");
             }
 
+            // Thử khung giờ ở con trỏ; nếu trùng lịch của ai thì nhích từng khung cho tới khi rảnh.
+            // busyRanges được cộng dồn bên dưới nên các buổi vừa xếp trong lượt này cũng được tính.
             LocalDateTime slotStart = cursor;
             LocalDateTime slotEnd = slotStart.plusMinutes(durationMinutes);
             while (overlapsAny(busyRanges, slotStart, slotEnd)) {
@@ -402,6 +409,7 @@ public class InterviewService {
         return results;
     }
 
+    // Hai khoảng giao nhau khi bắt đầu trước lúc kia kết thúc và ngược lại; chạm đầu mút thì không tính là trùng.
     private boolean overlapsAny(List<BusyRange> busyRanges, LocalDateTime start, LocalDateTime end) {
         return busyRanges.stream().anyMatch(b -> start.isBefore(b.end()) && end.isAfter(b.start()));
     }

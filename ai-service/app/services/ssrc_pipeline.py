@@ -83,7 +83,10 @@ def _check_quotes(evidence: list[str], source: str, name: str) -> None:
 
 
 def verify_cv(out: CVFacts, text: str) -> None:
-    """Loại dữ kiện có quote sai; hết dữ kiện thì lỗi."""
+    """Loại dữ kiện có quote sai; hết dữ kiện thì lỗi.
+
+    Mỗi dữ kiện phải kèm đoạn trích nguyên văn từ CV, nhờ đó chặn được AI bịa thông tin. Chỉ vài dữ kiện sai
+    thì bỏ riêng chúng và ghi vào limitations; sai toàn bộ mới coi là lỗi để gọi AI lại."""
     if not out.facts:
         raise InvalidOutputError("CV extraction không có dữ kiện")
     if len(out.facts) > MAX_CV_FACTS:
@@ -110,6 +113,8 @@ _CREDENTIAL = re.compile(r"\b(?:TOEIC|IELTS|TOEFL|CEFR|JLPT|HSK|MOS|AWS|AZURE|CI
 
 
 def verify_score(out: ScoreFour, policy: CertPolicy, cv: CVFacts, jd: JDFacts) -> None:
+    # Dẫn chứng của AI chỉ được chép từ các quote đã trích xuất (không chép thẳng từ CV gốc), nên so với
+    # danh sách quote chứ không so với văn bản đầy đủ.
     try:
         validate_scoring(out, policy, config="B")
     except ValueError as exc:
@@ -158,7 +163,10 @@ _RETRY_SCORE = (
 async def _invoke(
     manager: LLMManager, prompt: str, response_type: type[T], validate: Callable[[T], None], correction: str,
 ) -> tuple[T, CallStats]:
-    """Gọi AI; sai trích dẫn lần đầu thì gửi lại một lần kèm `correction`."""
+    """Gọi AI; sai trích dẫn lần đầu thì gửi lại một lần kèm `correction`.
+
+    Chỉ lỗi trích dẫn mới được thử lại (tối đa 1 lần để giới hạn chi phí); lỗi định dạng khác ném ra ngay.
+    Token và chi phí của cả hai lần gọi được cộng dồn vào `stats`."""
     stats = CallStats()
     current = prompt
     for attempt in range(2):

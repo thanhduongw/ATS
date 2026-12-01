@@ -40,6 +40,11 @@ public class InterviewSlotService {
     private final AuthServiceClient authServiceClient;
     private final InterviewEventPublisher eventPublisher;
 
+    /**
+     * Xếp lịch 3 bên: HR đề xuất nhiều khung giờ cho một hồ sơ (trạng thái PROPOSED); phòng ban và ứng viên
+     * mỗi bên tự xác nhận khung phù hợp. Khung nào cả hai cùng xác nhận thì {@code matched = true},
+     * và HR chốt bằng {@link #selectSlot} để sinh buổi phỏng vấn thật.
+     */
     @Transactional
     public List<InterviewSlotResponse> createBatch(
             Long actorUserId, String role, SlotBatchCreateRequest req) {
@@ -98,6 +103,8 @@ public class InterviewSlotService {
         fetchApplication(applicationId);
     }
 
+    // Mỗi vai trò chỉ thấy khung đang chờ chính mình trả lời: ứng viên thấy khung của hồ sơ mình chưa xác nhận,
+    // phòng ban thấy khung chưa xác nhận thuộc hồ sơ mình được xem, quản trị viên thấy tất cả.
     @Transactional(readOnly = true)
     public List<InterviewSlotResponse> getMyPendingSlots(Long userId, String role) {
         List<InterviewSlot> proposed = slotRepository.findByStatusOrderByStartTimeAsc(
@@ -160,11 +167,17 @@ public class InterviewSlotService {
             slot.setCandidateConfirmed(req.available());
         }
 
+        // "Khớp" chỉ khi cả hai bên cùng xác nhận; một bên rút lại (available = false) thì khung hết khớp.
         slot.setMatched(slot.isDepartmentConfirmed() && slot.isCandidateConfirmed());
         InterviewSlot saved = slotRepository.save(slot);
         return toResponse(saved);
     }
 
+    /**
+     * HR chốt một khung giờ: khung đó thành SELECTED, các khung còn đề xuất của cùng hồ sơ bị huỷ, rồi tạo
+     * buổi phỏng vấn SCHEDULED. Người phỏng vấn lấy theo HR đã chọn; nếu không chọn thì mặc định là
+     * một đại diện phòng ban đang hoạt động cùng phòng với hồ sơ.
+     */
     @Transactional
     public InterviewResponse selectSlot(Long actorUserId, String role, Long slotId) {
         AccessGuard.requireHr(role);

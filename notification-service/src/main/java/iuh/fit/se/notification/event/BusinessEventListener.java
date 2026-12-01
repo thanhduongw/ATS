@@ -136,6 +136,8 @@ public class BusinessEventListener {
     }
 
     // ===== 3. Trạng thái đơn ứng tuyển thay đổi =====
+    // Một sự kiện gửi tới hai nhóm: ứng viên và nhân viên phía công ty. Nội dung chọn theo closedReason
+    // (rút đơn, đã nhận việc nơi khác, xoá dữ liệu) trước, rồi mới tới loại giai đoạn đích (Bị loại / bước thường).
     @RabbitListener(queues = BusinessEventConfig.APPLICATION_STATUS_CHANGED_QUEUE)
     public void onApplicationStatusChanged(ApplicationStatusChangedEvent event) {
         log.info("Nhận event application.status_changed, applicationId={}, {} -> {}",
@@ -420,6 +422,8 @@ public class BusinessEventListener {
     }
 
     // ===== 6a. Nhắc phỏng vấn trước 24 giờ / 1 giờ (mục 4.4) =====
+    // Lời nhắc được phát từ trước nên khi tới nơi buổi có thể đã bị huỷ hoặc dời giờ: phải tra lại trạng thái
+    // và so giờ hẹn hiện tại với giờ trong sự kiện, lệch thì bỏ qua để không nhắc nhầm.
     @RabbitListener(queues = BusinessEventConfig.INTERVIEW_REMINDER_QUEUE)
     public void onInterviewReminder(InterviewReminderEvent event) {
         log.info("Nhắc lịch phỏng vấn interviewId={} trước {} giờ", event.interviewId(), event.hoursBefore());
@@ -471,6 +475,8 @@ public class BusinessEventListener {
     }
 
     // ===== 6b. Kiểm tra đánh giá còn thiếu =====
+    // Chạy sau giờ phỏng vấn một khoảng: nhắc từng người chưa nộp đánh giá, đồng thời báo người phụ trách
+    // tuyển dụng của hồ sơ. Cùng cơ chế kiểm tra buổi còn hiệu lực như lời nhắc ở trên.
     @RabbitListener(queues = DelayQueueConfig.EVALUATION_CHECK_PROCESS_QUEUE)
     public void onEvaluationCheckDue(EvaluationCheckPayload payload) {
         log.info("Đến giờ kiểm tra đánh giá, interviewId={}", payload.interviewId());

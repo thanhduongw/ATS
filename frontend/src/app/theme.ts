@@ -202,6 +202,14 @@ export const LAYOUT = {
     designWidth: 1440,
 } as const;
 
+/** Pha màu #RRGGBB với trắng: ratio = phần màu gốc (0.08 → rất nhạt). Mã không hợp lệ thì trả về nguyên. */
+function tintWithWhite(hex: string, ratio: number): string {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+    if (!m) return hex;
+    const mix = (c: string) => Math.round(parseInt(c, 16) * ratio + 255 * (1 - ratio));
+    return `rgb(${mix(m[1])}, ${mix(m[2])}, ${mix(m[3])})`;
+}
+
 /* ── Ant Design Theme Config ───────────────────────────────── */
 /** Ant Design cần mã màu thật (để tự suy ra các sắc độ), nên chủ đề được dựng từ bảng màu thương hiệu. */
 export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
@@ -215,6 +223,10 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
         colorWarning: COLORS.warning,
         colorError: COLORS.error,
         colorInfo: brand.color,
+        // Antd tự suy nền / viền thông báo "info" từ colorInfo ra màu quá đậm (chữ khó đọc) — đặt hẳn màu nhạt
+        // pha từ màu thương hiệu với trắng.
+        colorInfoBg: tintWithWhite(brand.color, 0.08),
+        colorInfoBorder: tintWithWhite(brand.color, 0.3),
         colorLink: brand.color,
         colorLinkHover: brand.hover,
         colorTextBase: COLORS.textPrimary,

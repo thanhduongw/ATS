@@ -170,7 +170,7 @@ function SummaryCard({ app, interview }: { app: CandidateApplication; interview?
   return (
     <Card>
       <View style={styles.row}>
-        {app.id != null ? <Eyebrow>{S.code(app.id)}</Eyebrow> : <View />}
+        <View />
         <StatusChip {...stageStatus(app.currentStageType, app.currentStageName)} />
       </View>
       <View style={styles.titleBlock}>

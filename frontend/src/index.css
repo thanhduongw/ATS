@@ -1021,3 +1021,19 @@ h6 {
     .careers-benefits > div:last-child { grid-template-columns: minmax(0, 1fr) !important; }
     .careers-search-loc { display: none !important; }
 }
+
+
+/* Khung danh sách (ListPage) kéo dài tới đáy màn hình: thanh phân trang luôn nằm ở đáy khung. */
+.list-card { position: relative; }
+.list-card:has(.ant-pagination) { padding-bottom: 60px; }
+.list-card .ant-pagination {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    margin: 0 !important;
+}
+/* Bảng antd bọc nội dung trong khung position: relative — bỏ để thanh phân trang bám vào đáy .list-card. */
+.list-card .ant-spin-nested-loading,
+.list-card .ant-spin-container,
+.list-card .ant-table-wrapper,
+.list-card .ant-spin { position: static; }

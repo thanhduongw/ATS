@@ -16,7 +16,6 @@ export default function RolesPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <ScreenTitle
                 title="Vai trò & quyền"
-                subtitle="4 vai trò cố định · ứng viên chỉ dùng trang tuyển dụng và cổng ứng viên"
             />
             <section style={{ background: COLORS.cardBg, borderRadius: RADIUS.lg, overflow: "hidden" }}>
                 <div style={{ ...grid, fontSize: 12, color: COLORS.textSecondary }}>

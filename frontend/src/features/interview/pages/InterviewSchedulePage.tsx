@@ -36,13 +36,14 @@ import { sessionAccent, type SessionDisplay } from "../session";
  *  - Cần xử lý: đề xuất đổi giờ, hoặc còn ≤ 48 giờ mà người phỏng vấn chưa xác nhận
  *  - Sắp tới: phần còn lại
  */
-type Tab = "ACTION" | "UPCOMING" | "EVAL" | "DONE" | "CANCELLED";
+type Tab = "ACTION" | "UPCOMING" | "EVAL" | "DONE" | "CANCELLED" | "ALL";
 const TABS: { key: Tab; label: string }[] = [
     { key: "ACTION", label: "Cần xử lý" },
     { key: "UPCOMING", label: "Sắp tới" },
     { key: "EVAL", label: "Chờ đánh giá" },
     { key: "DONE", label: "Đã xong" },
     { key: "CANCELLED", label: "Đã huỷ / hết hạn" },
+    { key: "ALL", label: "Tất cả" },
 ];
 const WEEKDAY = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -224,9 +225,11 @@ export default function InterviewSchedulePage() {
     const tabbed = useMemo(() => filtered.map((iv) => ({ iv, tab: tabOf(iv, now, myId) })),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [filtered, myId]);
-    const counts = TABS.reduce((m, t) => ({ ...m, [t.key]: tabbed.filter((x) => x.tab === t.key).length }), {} as Record<Tab, number>);
-    // Mặc định: còn việc cần xử lý thì mở tab đó, không thì "Sắp tới".
-    const activeTab: Tab = tab ?? (counts.ACTION > 0 ? "ACTION" : "UPCOMING");
+    const counts = TABS.reduce((m, t) => ({
+        ...m, [t.key]: t.key === "ALL" ? tabbed.length : tabbed.filter((x) => x.tab === t.key).length,
+    }), {} as Record<Tab, number>);
+    // Mặc định mở "Tất cả"; các tab còn lại để lọc.
+    const activeTab: Tab = tab ?? "ALL";
 
     const hmRows = useMemo(() => filtered.map((iv) => ({ iv, kind: hmKindOf(iv, myId, now) })),
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -234,12 +237,12 @@ export default function InterviewSchedulePage() {
     const hmCounts = HM_TABS.reduce((m, t) => ({
         ...m, [t.key]: t.key === "ALL" ? hmRows.length : hmRows.filter((x) => HM_KIND_TAB[x.kind] === t.key).length,
     }), {} as Record<HmTab, number>);
-    const activeHmTab: HmTab = hmTab ?? (hmCounts.ACTION > 0 ? "ACTION" : "UPCOMING");
-    const rows = tabbed.filter((x) => x.tab === activeTab)
+    const activeHmTab: HmTab = hmTab ?? "ALL";
+    const rows = tabbed.filter((x) => activeTab === "ALL" || x.tab === activeTab)
         .sort((a, b) => {
             const d = dayjs(a.iv.scheduledAt).valueOf() - dayjs(b.iv.scheduledAt).valueOf();
             // Đã xong / đã huỷ: mới nhất lên đầu
-            return activeTab === "DONE" || activeTab === "CANCELLED" ? -d : d;
+            return activeTab === "DONE" || activeTab === "CANCELLED" || activeTab === "ALL" ? -d : d;
         });
 
     const fitSize = useFitPageSize(listRef, {
@@ -335,7 +338,7 @@ export default function InterviewSchedulePage() {
     return (
         <ListPage
             title="Lịch phỏng vấn"
-            subtitle={isHr ? undefined : "Các buổi bạn được phân công phỏng vấn"}
+            subtitle={undefined}
             actions={isHr ? (
                 <Dropdown menu={{
                     items: createMenu,
@@ -400,14 +403,14 @@ export default function InterviewSchedulePage() {
             }
         >
             {view === "week" ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 20px 0" }}>
                     <Space size={8}>
                         <Tooltip title="Tuần trước"><Button icon={<LeftOutlined />} onClick={() => setWeekAnchor((d) => d.subtract(1, "week"))} /></Tooltip>
                         <Button onClick={() => setWeekAnchor(dayjs())}>Tuần này</Button>
                         <Tooltip title="Tuần sau"><Button icon={<RightOutlined />} onClick={() => setWeekAnchor((d) => d.add(1, "week"))} /></Tooltip>
                         <span style={{ fontSize: 16, fontWeight: 700 }}>{weekLabel}</span>
                     </Space>
-                    <div style={{ background: COLORS.cardBg, borderRadius: 20, overflow: "hidden", height: "calc(100vh - 300px)", minHeight: 420, display: "flex", flexDirection: "column" }}>
+                    <div style={{ background: COLORS.cardBg, borderRadius: 12, border: `1px solid ${COLORS.borderLight}`, overflow: "hidden", height: "calc(100vh - 330px)", minHeight: 420, display: "flex", flexDirection: "column", marginBottom: 20 }}>
                         <InterviewTimeGrid
                             interviews={filtered}
                             mode="week"

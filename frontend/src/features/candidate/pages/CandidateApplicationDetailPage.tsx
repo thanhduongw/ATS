@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useState, useRef, type ReactNode } from "react";
 import { SHOW_SKILLS } from "../../../app/featureFlags";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -470,9 +470,6 @@ export default function CandidateApplicationDetailPage() {
                     })}
                 </div>
             )}
-            <span style={{ fontSize: 12, color: COLORS.textSecondary }}>
-                Mỗi ứng viên thường có 1 buổi phỏng vấn; chuyên viên tuyển dụng có thể thêm buổi khi cần.
-            </span>
         </div>
     );
 
@@ -732,9 +729,12 @@ export default function CandidateApplicationDetailPage() {
                         </div>
                         {candidate.currentPosition && <span style={{ fontSize: 14 }}>{candidate.currentPosition}</span>}
                         <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
+                            {/* Mỗi mục không ngắt giữa chừng: hết chỗ thì xuống dòng ở giữa hai mục, không tách "Trần Thị Thu / Hà". */}
                             {[candidate.email, candidate.phone, `Ứng tuyển ${fullDate(application.appliedAt)}`,
                                 application.assignedRecruiterName ? `Phụ trách: ${application.assignedRecruiterName}` : null]
-                                .filter(Boolean).join(" · ")}
+                                .filter(Boolean).map((part, i) => (
+                                    <Fragment key={i}>{i > 0 && " "}<span style={{ whiteSpace: "nowrap" }}>{i > 0 && "· "}{part}</span></Fragment>
+                                ))}
                         </span>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, marginLeft: "auto" }}>

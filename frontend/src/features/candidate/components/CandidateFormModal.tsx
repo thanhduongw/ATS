@@ -169,7 +169,6 @@ export default function CandidateFormModal({ open, editingItem, initialValues, i
         <ModalTitle
           icon={editingItem ? <EditOutlined /> : <UserAddOutlined />}
           title={editingItem ? "Sửa ứng viên" : "Thêm ứng viên"}
-          subtitle="Thông tin hồ sơ ứng viên trong kho nhân tài"
         />
       }
       open={open}
@@ -188,7 +187,7 @@ export default function CandidateFormModal({ open, editingItem, initialValues, i
     >
       <Form layout="vertical">
         <SectionContainer>
-          <SectionHeader icon={<UserOutlined />} title="Thông tin cơ bản" subtitle="Thông tin liên hệ và nhân khẩu của ứng viên" />
+          <SectionHeader icon={<UserOutlined />} title="Thông tin cơ bản" />
           <div style={grid3}>
             <Form.Item
               label="Họ tên"
@@ -295,7 +294,7 @@ export default function CandidateFormModal({ open, editingItem, initialValues, i
         </div>
 
         <SectionContainer>
-          <SectionHeader icon={<TrophyOutlined />} title="Chuyên môn" subtitle="Trình độ và kỹ năng phục vụ sàng lọc hồ sơ" />
+          <SectionHeader icon={<TrophyOutlined />} title="Chuyên môn" />
           <div style={grid2}>
             <Form.Item label="Trình độ học vấn">
               <Controller
@@ -347,7 +346,7 @@ export default function CandidateFormModal({ open, editingItem, initialValues, i
 
         {customFieldDefs.length > 0 && (
           <SectionContainer style={{ marginBottom: 4 }}>
-            <SectionHeader icon={<FormOutlined />} title="Thông tin bổ sung" subtitle="Các trường tùy chỉnh do công ty cấu hình" />
+            <SectionHeader icon={<FormOutlined />} title="Thông tin bổ sung" />
             <div style={grid3}>
               {customFieldDefs.map((def) => (
                 <Form.Item key={def.fieldKey} label={def.fieldLabel}>

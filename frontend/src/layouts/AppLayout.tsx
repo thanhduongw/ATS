@@ -67,7 +67,7 @@ function menuFor(role: UserRole): NavItem[] {
             return [
                 { key: "/dashboard", label: "Tổng quan", icon: <DashboardOutlined /> },
                 { key: "/admin/users", label: "Người dùng", icon: <UserOutlined /> },
-                { key: "/admin/company", label: "Thông tin doanh nghiệp", icon: <BankOutlined /> },
+                { key: "/admin/company", label: "Doanh nghiệp", icon: <BankOutlined /> },
                 { key: "/admin/careers", label: "Trang tuyển dụng", icon: <GlobalOutlined /> },
                 { key: "/masterdata", label: "Danh mục", icon: <DatabaseOutlined /> },
                 { key: "/audit-logs", label: "Nhật ký hệ thống", icon: <AuditOutlined /> },

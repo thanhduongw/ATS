@@ -44,7 +44,7 @@ export default function OffersPage() {
     const [offers, setOffers] = useState<OfferResponse[]>([]);
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
-    const [tab, setTab] = useState<Tab>("DRAFT");
+    const [tab, setTab] = useState<Tab>("ALL");
     const [keyword, setKeyword] = useState("");
     const [job, setJob] = useState<string | undefined>();
     const [postings, setPostings] = useState<JobPostingResponse[]>([]);
@@ -111,6 +111,11 @@ export default function OffersPage() {
     return (
         <ListPage
             title={isHm ? "Kết quả tuyển dụng" : "Thư mời"}
+            actions={isHm ? undefined : (
+                <Button onClick={() => navigate(jobPosting ? `/offers/compare?postingId=${jobPosting.id}` : "/offers/compare")}>
+                    So sánh ứng viên
+                </Button>
+            )}
             tabs={
                 <StatusTabs<Tab>
                     active={tab}
@@ -151,9 +156,9 @@ export default function OffersPage() {
             footnote={failed ? undefined : job ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                     Đang lọc: <b style={{ color: COLORS.textPrimary }}>Việc làm: {job}</b>
-                    <a onClick={() => setJob(undefined)}>Xoá lọc</a> · {rows.length} thư mời
+                    <a onClick={() => setJob(undefined)}>Xoá lọc</a>
                 </span>
-            ) : `${rows.length} thư mời`}
+            ) : undefined}
         >
             {job && !isHm && (
                 <Panel style={{ borderRadius: 0, boxShadow: `inset 0 -1px 0 ${COLORS.border}` }}>
@@ -172,7 +177,7 @@ export default function OffersPage() {
                                 <span style={{ fontSize: 13, fontWeight: 400, color: COLORS.textSecondary }}> suất</span>
                             </span>
                         )}
-                        {jobPosting && <Button onClick={() => navigate(`/recruitment/postings/${jobPosting.id}`)}>Mở so sánh ứng viên</Button>}
+                        
                     </div>
                 </Panel>
             )}

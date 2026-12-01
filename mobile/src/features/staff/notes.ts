@@ -54,12 +54,8 @@ export function candidateNote(
   }
   if (stage === "INTERVIEW") {
     if (latest?.status === "CANDIDATE_DECLINED") return N.declined;
-    if (!latest) {
-      const days = Math.floor(
-        (ctx.now - new Date(app.appliedAt ?? ctx.now).getTime()) / DAY,
-      );
-      return N.notScheduled(days);
-    }
+    // Không kèm số ngày chờ (bỏ thông tin thừa, giống web 27/11/2026).
+    if (!latest) return N.notScheduled(0);
     if (needsMyEvaluation(latest, ctx.me, ctx.now)) return N.waitYou;
     const people = latest.interviewers ?? [];
     const done = people.filter((p) => p.evaluationSubmitted).length;
@@ -68,13 +64,6 @@ export function candidateNote(
     if (latest.status === "SCHEDULED") return N.waitConfirm(when);
     if (new Date(latest.scheduledAt ?? 0).getTime() > ctx.now)
       return N.interviewAt(when);
-  }
-  if (stage === "APPLIED") {
-    return N.appliedDaysAgo(
-      Math.floor(
-        (ctx.now - new Date(app.appliedAt ?? ctx.now).getTime()) / DAY,
-      ),
-    );
   }
   return undefined;
 }

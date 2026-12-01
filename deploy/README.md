@@ -18,6 +18,10 @@ Trình duyệt ─► Caddy :80/:443 ─► frontend (nginx) ─► /api, /ws �
 | `deploy/Caddyfile` | Reverse proxy; có domain thì tự cấp HTTPS |
 | `docker/postgres-init` | Tạo các DB và quản trị viên đầu tiên khi volume Postgres còn trống |
 
+Redis chỉ có api-gateway dùng: đếm số lần gọi `login`, `register`, `resend-otp`, `verify-email`, `forgot-password`,
+`reset-password` theo IP người dùng (`AuthRateLimitFilter`), vượt mức trả 429. IP lấy từ `X-Forwarded-For` với 2 proxy
+đứng trước (Caddy → nginx); đổi số tầng proxy thì sửa `app.rate-limit.trusted-proxies`.
+
 ---
 
 ## Chạy ở máy local

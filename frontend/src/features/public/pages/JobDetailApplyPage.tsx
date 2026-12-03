@@ -11,7 +11,7 @@ import { JobCard } from "../components/JobCard";
 import { getMyApplications } from "../../candidate/applicationApi";
 import type { CandidateApplicationResponse } from "../../candidate/types";
 import { useAppSelector } from "../../../app/hooks";
-import { COLORS, GRADIENTS } from "../../../app/theme";
+import { COLORS } from "../../../app/theme";
 import { relativeTime } from "../../../app/datetime";
 import { FIXED_STAGE_LABEL, toFixedStage } from "../../../app/stages";
 import { closedLabel } from "../../candidate/useCandidatePortal";
@@ -80,8 +80,8 @@ export default function JobDetailApplyPage() {
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {/* Dải đầu C03 trên nền xanh đậm: breadcrumb · chip · tiêu đề · dòng phụ có icon. */}
-            <div style={{ width: "100vw", marginLeft: "calc(50% - 50vw)", marginTop: -28, padding: "24px 24px 36px", background: GRADIENTS.hero }}>
-                <div style={{ maxWidth: 1152, margin: "0 auto", display: "flex", flexDirection: "column", gap: 12, color: COLORS.textOnDark }}>
+            <div className="cx-tile cx-hero">
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                     <span style={{ fontSize: 13, opacity: 0.8, display: "inline-flex", alignItems: "center", gap: 6 }}>
                         <LeftOutlined style={{ fontSize: 10 }} />
                         <a onClick={() => navigate("/careers")} style={{ color: "inherit" }}>Việc làm</a>
@@ -92,7 +92,7 @@ export default function JobDetailApplyPage() {
                         {job.urgent && <HeroChip urgent>Tuyển gấp</HeroChip>}
                         <HeroChip>Đăng {job.publishedAt ? relativeTime(job.publishedAt).toLowerCase() : "hôm nay"}</HeroChip>
                     </span>
-                    <span style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{job.title}</span>
+                    <span className="ats-title">{job.title}</span>
                     <span style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 14, opacity: 0.9 }}>
                         {job.workLocationName && <span><EnvironmentOutlined /> {job.workLocationName}</span>}
                         {arrangementLabel(job) && <span><ApartmentOutlined /> {arrangementLabel(job)}</span>}
@@ -109,7 +109,7 @@ export default function JobDetailApplyPage() {
                 </div>
 
                 <aside style={{ position: "sticky", top: 96, display: "flex", flexDirection: "column", gap: 16 }}>
-                    <section style={{ background: COLORS.cardBg, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
+                    <section className="ats-panel" style={{ background: COLORS.cardBg, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
                         <span style={{ fontSize: 13, color: COLORS.textSecondary }}>Mức lương</span>
                         <span style={{ fontSize: 26, fontWeight: 700, color: COLORS.primary, marginTop: -6 }}>{salaryText(job.salaryMin, job.salaryMax)}</span>
                         {job.applicationDeadline && <Info label="Hạn nộp" value={dayjs(job.applicationDeadline).format("DD/MM/YYYY")} />}
@@ -147,7 +147,7 @@ function HeroChip({ children, urgent = false }: { children: ReactNode; urgent?: 
         <span style={{
             display: "inline-flex", alignItems: "center", height: 24, padding: "0 10px", borderRadius: 12, fontSize: 12, fontWeight: 500,
             // Chip trên dải xanh đậm: trắng mờ 14% (chỉ dùng ở đây); "Tuyển gấp" nền trắng chữ đỏ cho đủ tương phản.
-            background: urgent ? COLORS.cardBg : "rgba(255,255,255,0.14)", color: urgent ? COLORS.error : COLORS.textOnDark,
+            background: urgent ? "#fff" : "rgba(255,255,255,0.14)", color: urgent ? COLORS.error : COLORS.textOnDark,
         }}>{children}</span>
     );
 }

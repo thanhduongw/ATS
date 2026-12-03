@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { App, Button, Spin } from "antd";
-import { ArrowRightOutlined, CalendarOutlined, CheckOutlined, FilePdfOutlined, FileWordOutlined, ExportOutlined, LeftOutlined, MailOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, CalendarOutlined, FilePdfOutlined, FileWordOutlined, ExportOutlined, LeftOutlined, MailOutlined } from "@ant-design/icons";
 import type { AxiosError } from "axios";
 import dayjs from "dayjs";
 import { useNavigate, useParams } from "react-router-dom";
@@ -13,11 +13,12 @@ import { Avatar, InlineNotice, Panel, SmallDialog } from "../../../components/ui
 import { getPublicCompany } from "../../public/publicApi";
 import { cvFileName, isWordFile } from "../cvFile";
 import CandidateStageTag from "../components/CandidateStageTag";
+import StagePath from "../components/StagePath";
 import { canWithdraw, closedLabel, needsConfirm, todoOf, useCandidatePortal } from "../useCandidatePortal";
 
 /**
  * C12 · Chi tiết đơn — "‹ Đơn ứng tuyển", thẻ đầu (giai đoạn, vị trí, ngày nộp, "Xem tin tuyển dụng"), việc cần làm
- * nổi bật (khung cam), tiến trình 5 bước nối dọc một màu xanh chính như HTML; nút "Rút đơn ứng tuyển" (UC06, B5).
+ * nổi bật (khung cam), tiến trình 5 chặng, ghi chú phỏng vấn; nút "Rút đơn ứng tuyển" (UC06, B5).
  * Bên phải: "Hồ sơ đã nộp" (tên file CV kèm đơn, ngày nộp) và "Người phụ trách" (chuyên viên được phân công, chưa có thì
  * "Bộ phận tuyển dụng"; email là email tuyển dụng chung của công ty — không lộ email cá nhân của nhân viên).
  */
@@ -78,7 +79,7 @@ export default function MyApplicationDetailPage() {
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, minWidth: 0 }}>
                         <CandidateStageTag app={app} />
-                        <span style={{ fontSize: 22, fontWeight: 700 }}>{app.jobTitle ?? `Đơn #${app.id}`}</span>
+                        <span className="ats-title" style={{ fontSize: 40 }}>{app.jobTitle ?? `Đơn #${app.id}`}</span>
                         <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
                             {[app.departmentName, `Nộp ngày ${dayjs(app.appliedAt).format("DD/MM/YYYY")}`].filter(Boolean).join(" · ")}
                         </span>
@@ -111,16 +112,26 @@ export default function MyApplicationDetailPage() {
             )}
 
             <div className="cand-2col" style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-                <Panel title="Tiến trình" bodyGap={14}>
-                    <div>
-                    {STEPS.map((s, i) => (
-                        <Step
-                            key={s} index={i} stage={s} state={stepState(app, i)} detail={stepDetail(app, s, ivs, offer?.status)}
-                            last={i === STEPS.length - 1} nextReached={i < STEPS.length - 1 && stepState(app, i + 1) !== "todo"}
-                        />
+                <div className="cx-stack">
+                    <Panel title="Tiến trình" bodyGap={14}>
+                        <StagePath app={app} />
+                        {STEPS.map((s) => {
+                            const detail = stepDetail(app, s, ivs, offer?.status);
+                            return detail && (
+                                <div key={s} className="cx-between">
+                                    <b>{FIXED_STAGE_LABEL[s]}</b>
+                                    <span style={{ color: /^Chờ bạn/.test(detail) ? COLORS.warning : COLORS.textSecondary }}>{detail}</span>
+                                </div>
+                            );
+                        })}
+                    </Panel>
+                    {ivs.filter((iv) => iv.note).map((iv) => (
+                        <div key={iv.id} className="cx-note">
+                            <span className="cx-label">Ghi chú phỏng vấn {dayjs(iv.scheduledAt).format("DD/MM HH:mm")}</span>
+                            <div style={{ fontWeight: 600 }}>{iv.note}</div>
+                        </div>
                     ))}
-                    </div>
-                </Panel>
+                </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <Panel title="Hồ sơ đã nộp">
@@ -183,17 +194,6 @@ export default function MyApplicationDetailPage() {
     );
 }
 
-type StepState = "done" | "current" | "todo";
-
-function stepState(app: CandidateApplicationResponse, i: number): StepState {
-    const stage = toFixedStage(app.currentStageType);
-    // Đơn đã đóng: không biết dừng ở vòng nào → chỉ đánh dấu bước "Ứng tuyển".
-    if (stage === "REJECTED") return i === 0 ? "done" : "todo";
-    const rank = STEPS.indexOf(stage);
-    if (stage === "HIRED" || i < rank) return "done";
-    return i === rank ? "current" : "todo";
-}
-
 function stepDetail(
     app: CandidateApplicationResponse, s: FixedStage, ivs: CandidateInterviewResponse[], offerStatus?: string,
 ): string | null {
@@ -217,38 +217,4 @@ function stepDetail(
         return "Đang chuẩn bị thư mời";
     }
     return null;
-}
-
-/** Một bước: đã qua = tròn xanh có ✓, đang ở = viền xanh có chấm, chưa tới = số xám; đường nối xanh tới bước đã tới. */
-function Step({ index, stage, state, detail, last, nextReached }: {
-    index: number; stage: FixedStage; state: StepState; detail: string | null; last: boolean; nextReached: boolean;
-}) {
-    const circle = state === "done"
-        ? { background: COLORS.primary, color: COLORS.textOnDark, boxShadow: "none" }
-        : state === "current"
-            ? { background: COLORS.cardBg, color: COLORS.primary, boxShadow: `inset 0 0 0 2px ${COLORS.primary}` }
-            : { background: COLORS.fill, color: COLORS.textMuted, boxShadow: "none" };
-    // Việc đang chờ chính ứng viên ("Chờ bạn …") tô cam như HTML; còn lại chữ phụ.
-    const waitingMe = state === "current" && !!detail && /^Chờ bạn/.test(detail);
-    return (
-        <div style={{ display: "flex", gap: 14, alignItems: "stretch" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 28, flexShrink: 0 }}>
-                <span style={{
-                    width: 28, height: 28, borderRadius: 14, display: "inline-flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 12, fontWeight: 700, ...circle,
-                }}>
-                    {state === "done" ? <CheckOutlined /> : state === "current"
-                        ? <span style={{ width: 10, height: 10, borderRadius: 5, background: COLORS.primary }} />
-                        : index + 1}
-                </span>
-                {!last && <span style={{ flex: 1, width: 2, minHeight: 28, background: nextReached ? COLORS.primary : COLORS.border }} />}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", paddingTop: 3, paddingBottom: last ? 0 : 18 }}>
-                <span style={{ fontWeight: state === "todo" ? 500 : 600, color: state === "todo" ? COLORS.textSecondary : COLORS.textPrimary }}>
-                    {FIXED_STAGE_LABEL[stage]}
-                </span>
-                {detail && <span style={{ fontSize: 12, color: waitingMe ? COLORS.warning : COLORS.textSecondary }}>{detail}</span>}
-            </div>
-        </div>
-    );
 }

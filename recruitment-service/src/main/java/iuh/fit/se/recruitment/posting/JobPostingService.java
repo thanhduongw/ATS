@@ -460,6 +460,17 @@ public class JobPostingService {
     }
 
     /** Candidate xem chi tiết — chỉ khi OPEN. */
+    public JobPostingTitle getPublishedTitle(Long id) {
+        JobPosting posting = findById(id);
+        // Tin chưa từng đăng thì không được lộ tên.
+        if (posting.getPublishedAt() == null) {
+            throw new BusinessException("Không tìm thấy tin tuyển dụng");
+        }
+        JobPostingResponse full = toResponse(posting, Map.of(), Map.of(),
+                buildCatalogMap(masterDataServiceClient.getDepartments()), Map.of());
+        return new JobPostingTitle(full.id(), full.departmentId(), full.departmentName(), full.title());
+    }
+
     public JobPostingResponse getOpenById(Long id) {
         JobPosting posting = findById(id);
         if (posting.getStatus() != PostingStatus.OPEN) {

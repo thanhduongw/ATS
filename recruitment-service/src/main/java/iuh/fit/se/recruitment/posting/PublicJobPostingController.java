@@ -1,6 +1,7 @@
 package iuh.fit.se.recruitment.posting;
 
 import iuh.fit.se.recruitment.posting.dto.JobPostingResponse;
+import iuh.fit.se.recruitment.posting.dto.JobPostingTitle;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,5 +30,11 @@ public class PublicJobPostingController {
     @GetMapping("/jobs/{jobId}")
     public ResponseEntity<JobPostingResponse> getOpenJob(@PathVariable Long jobId) {
         return ResponseEntity.ok(jobPostingService.getOpenById(jobId).forPublic());
+    }
+
+    /** Tên vị trí của tin đã từng đăng (kể cả đã đóng) — để đơn ứng tuyển của ứng viên vẫn hiện đúng tên. */
+    @GetMapping("/jobs/{jobId}/title")
+    public ResponseEntity<JobPostingTitle> getJobTitle(@PathVariable Long jobId) {
+        return ResponseEntity.ok(jobPostingService.getPublishedTitle(jobId));
     }
 }

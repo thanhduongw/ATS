@@ -10,6 +10,13 @@ import { derivePalette, type BrandPalette } from "./brand";
  * giá trị đã đổi theo thiết kế.
  */
 
+/** Mã màu thật của bộ sáng — dùng cho Ant Design (không đọc được biến CSS). */
+const INK = {
+    text: "#182431", text2: "#18243199", muted: "#18243166",
+    border: "#1824311A", fill: "#1824310C", body: "#F1F3F5", card: "#FFFFFF",
+};
+
+/* Màu bề mặt / chữ là biến CSS có giá trị mặc định: khu ứng viên ghi đè (candidate.css), khu nội bộ giữ nguyên. */
 /* ── Color Palette (DS01) ─────────────────────────────────── */
 export const COLORS = {
     /* Thương hiệu */
@@ -34,11 +41,11 @@ export const COLORS = {
 
     /* Bề mặt */
     /** Thanh trên dùng cùng nền trang (DS04: không có thanh màu riêng). */
-    header: "#F1F3F5",
-    headerGradient: "#F1F3F5",
-    siderBg: "#F1F3F5",
-    body: "#F1F3F5",
-    cardBg: "#FFFFFF",
+    header: "var(--c-body, #F1F3F5)",
+    headerGradient: "var(--c-body, #F1F3F5)",
+    siderBg: "var(--c-body, #F1F3F5)",
+    body: "var(--c-body, #F1F3F5)",
+    cardBg: "var(--c-card, #FFFFFF)",
 
     /* Ngữ nghĩa — mỗi màu đi kèm một nền nhạt cho thẻ trạng thái */
     success: "#00A06B",
@@ -53,20 +60,20 @@ export const COLORS = {
     info: "var(--ats-brand)",
 
     /* Chữ — cùng màu #182431 ở các độ trong suốt */
-    textPrimary: "#182431",
+    textPrimary: "var(--c-text, #182431)",
     /** 60%: mô tả, nhãn trường, cột bảng. */
-    textSecondary: "#18243199",
+    textSecondary: "var(--c-text2, #18243199)",
     /** 40%: gợi ý trong ô nhập, mũi tên dòng, ô trống. */
-    textMuted: "#18243166",
+    textMuted: "var(--c-muted, #18243166)",
     textOnDark: "#FFFFFF",
 
     /* Đường kẻ & nền ô */
     /** 10%: viền bảng, đường phân cách 0.5px. */
-    border: "#1824311A",
-    borderLight: "#1824311A",
-    divider: "#1824311A",
+    border: "var(--c-border, #1824311A)",
+    borderLight: "var(--c-border, #1824311A)",
+    divider: "var(--c-border, #1824311A)",
     /** 5%: ô nhập, nút trung tính, thẻ phụ. */
-    fill: "#1824310C",
+    fill: "var(--c-fill, #1824310C)",
 
     /* Khoá cũ của kanban — nay trỏ về màu giai đoạn DS01 */
     stageNew: "#18243166",
@@ -86,7 +93,7 @@ export const FIXED_STAGES: readonly FixedStage[] = [
 ] as const;
 
 export const STAGE_COLORS: Record<FixedStage, { color: string; bg: string; text: string }> = {
-    APPLIED: { color: "#18243166", bg: "#1824310C", text: "#18243199" },
+    APPLIED: { color: COLORS.textMuted, bg: COLORS.fill, text: COLORS.textSecondary },
     SCREENING: { color: "#00A06B", bg: "#00CB8724", text: "#00A06B" },
     INTERVIEW: { color: "#7C4DFF", bg: "#7C4DFF1A", text: "#7C4DFF" },
     OFFER: { color: "#FF7500", bg: "#FF75001F", text: "#FF7500" },
@@ -98,7 +105,7 @@ export const STAGE_COLORS: Record<FixedStage, { color: string; bg: string; text:
 export type StatusTone = "neutral" | "success" | "interview" | "warning" | "brand" | "danger";
 
 export const TONES: Record<StatusTone, { bg: string; text: string }> = {
-    neutral: { bg: "#1824310C", text: "#18243199" },
+    neutral: { bg: COLORS.fill, text: COLORS.textSecondary },
     success: { bg: "#00CB8724", text: "#00A06B" },
     interview: { bg: "#7C4DFF1A", text: "#7C4DFF" },
     warning: { bg: "#FF75001F", text: "#FF7500" },
@@ -229,20 +236,20 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
         colorInfoBorder: tintWithWhite(brand.color, 0.3),
         colorLink: brand.color,
         colorLinkHover: brand.hover,
-        colorTextBase: COLORS.textPrimary,
-        colorText: COLORS.textPrimary,
-        colorTextSecondary: COLORS.textSecondary,
-        colorTextTertiary: COLORS.textSecondary,
-        colorTextQuaternary: COLORS.textMuted,
-        colorTextPlaceholder: COLORS.textMuted,
-        colorBorder: COLORS.border,
-        colorBorderSecondary: COLORS.border,
-        colorSplit: COLORS.border,
-        colorFillTertiary: COLORS.fill,
-        colorFillQuaternary: COLORS.fill,
+        colorTextBase: INK.text,
+        colorText: INK.text,
+        colorTextSecondary: INK.text2,
+        colorTextTertiary: INK.text2,
+        colorTextQuaternary: INK.muted,
+        colorTextPlaceholder: INK.muted,
+        colorBorder: INK.border,
+        colorBorderSecondary: INK.border,
+        colorSplit: INK.border,
+        colorFillTertiary: INK.fill,
+        colorFillQuaternary: INK.fill,
         colorBgBase: "#FFFFFF",
-        colorBgLayout: COLORS.body,
-        colorBgContainer: COLORS.cardBg,
+        colorBgLayout: INK.body,
+        colorBgContainer: INK.card,
 
         /* Màu preset của antd (Tag color="purple"…) lấy theo bảng màu DS01,
          * để các màn chưa chuyển sang StatusTag vẫn đúng tông thiết kế. */
@@ -295,9 +302,9 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
     },
     components: {
         Layout: {
-            headerBg: COLORS.header,
-            siderBg: COLORS.siderBg,
-            bodyBg: COLORS.body,
+            headerBg: INK.body,
+            siderBg: INK.body,
+            bodyBg: INK.body,
             headerHeight: LAYOUT.headerHeight,
             headerPadding: "0 24px 0 4px",
         },
@@ -306,14 +313,14 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
             subMenuItemBg: "transparent",
             itemSelectedBg: brand.soft,
             itemSelectedColor: brand.color,
-            itemHoverBg: COLORS.fill,
+            itemHoverBg: INK.fill,
             itemActiveBg: brand.soft,
-            itemColor: COLORS.textPrimary,
+            itemColor: INK.text,
             itemBorderRadius: 12,
             itemHeight: 36,
             itemMarginInline: 0,
             iconSize: 18,
-            groupTitleColor: COLORS.textSecondary,
+            groupTitleColor: INK.text2,
             groupTitleFontSize: 12,
             activeBarBorderWidth: 0,
         },
@@ -324,13 +331,13 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
             headerFontSize: 16,
         },
         Table: {
-            headerBg: COLORS.cardBg,
-            headerColor: COLORS.textSecondary,
+            headerBg: INK.card,
+            headerColor: INK.text2,
             headerSplitColor: "transparent",
             rowHoverBg: brand.faint,
             rowSelectedBg: brand.faint,
             rowSelectedHoverBg: brand.soft,
-            borderColor: COLORS.border,
+            borderColor: INK.border,
             headerBorderRadius: RADIUS.lg,
             cellPaddingBlock: 12,
             cellPaddingInline: 20,
@@ -349,40 +356,40 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
             primaryShadow: "none",
             defaultShadow: "none",
             dangerShadow: "none",
-            defaultBg: COLORS.fill,
+            defaultBg: INK.fill,
             defaultBorderColor: "transparent",
-            defaultColor: COLORS.textPrimary,
+            defaultColor: INK.text,
             defaultHoverBg: "#18243119",
             defaultHoverBorderColor: "transparent",
-            defaultHoverColor: COLORS.textPrimary,
+            defaultHoverColor: INK.text,
             defaultActiveBg: "#18243119",
             defaultActiveBorderColor: "transparent",
-            defaultActiveColor: COLORS.textPrimary,
+            defaultActiveColor: INK.text,
         },
         /* DS03: ô nhập cao 38px, bo tròn, nền xám nhạt, không viền. */
         Input: {
             borderRadius: 19,
             controlHeight: 38,
             controlHeightLG: 44,
-            colorBgContainer: COLORS.fill,
+            colorBgContainer: INK.fill,
             colorBorder: "transparent",
-            hoverBorderColor: COLORS.border,
+            hoverBorderColor: INK.border,
             activeBorderColor: brand.color,
             activeShadow: "none",
-            hoverBg: COLORS.fill,
+            hoverBg: INK.fill,
             activeBg: "#FFFFFF",
         },
         InputNumber: {
             borderRadius: 19,
             controlHeight: 38,
-            colorBgContainer: COLORS.fill,
+            colorBgContainer: INK.fill,
             colorBorder: "transparent",
             activeShadow: "none",
         },
         Select: {
             borderRadius: 19,
             controlHeight: 38,
-            colorBgContainer: COLORS.fill,
+            colorBgContainer: INK.fill,
             colorBorder: "transparent",
             activeOutlineColor: "transparent",
             optionSelectedBg: brand.soft,
@@ -390,7 +397,7 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
         DatePicker: {
             borderRadius: 19,
             controlHeight: 38,
-            colorBgContainer: COLORS.fill,
+            colorBgContainer: INK.fill,
             colorBorder: "transparent",
             activeShadow: "none",
         },
@@ -407,24 +414,24 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
             inkBarColor: brand.color,
             itemSelectedColor: brand.color,
             itemHoverColor: brand.hover,
-            itemColor: COLORS.textSecondary,
+            itemColor: INK.text2,
             titleFontSize: 14,
         },
         Tag: {
             borderRadiusSM: RADIUS.sm,
-            defaultBg: COLORS.fill,
-            defaultColor: COLORS.textSecondary,
+            defaultBg: INK.fill,
+            defaultColor: INK.text2,
         },
         /* DS03: nút phân đoạn — ô chọn nền trắng có bóng nhẹ trên nền xám. */
         Segmented: {
             borderRadius: 16,
             borderRadiusSM: 12,
-            trackBg: COLORS.fill,
+            trackBg: INK.fill,
             trackPadding: 4,
             itemSelectedBg: "#FFFFFF",
-            itemSelectedColor: COLORS.textPrimary,
-            itemColor: COLORS.textSecondary,
-            itemHoverColor: COLORS.textPrimary,
+            itemSelectedColor: INK.text,
+            itemColor: INK.text2,
+            itemHoverColor: INK.text,
             boxShadowTertiary: SHADOWS.segmented,
         },
         Checkbox: {
@@ -439,8 +446,8 @@ export function buildAtsTheme(brand: BrandPalette): ThemeConfig {
             colorPrimaryHover: brand.hover,
         },
         Descriptions: {
-            labelBg: COLORS.cardBg,
-            labelColor: COLORS.textSecondary,
+            labelBg: INK.card,
+            labelColor: INK.text2,
         },
         Statistic: {
             titleFontSize: 12,

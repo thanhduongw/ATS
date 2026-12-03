@@ -113,3 +113,4 @@ body.cx .auth-shell-art { background: linear-gradient(165deg, var(--ats-brand-de
 body.cx .auth-shell-form > div { max-width: 440px; padding: 34px; border-radius: 32px; background: #ffffff0d; border: 1px solid #ffffff22; backdrop-filter: blur(12px); animation: cx-rise .6s both; }
 @media (max-width: 860px) { body.cx .auth-shell-form > div { padding: 22px; } }
 body.cx .auth-form-footer { color: var(--c-text2); }
+.cx-num > span { letter-spacing: normal; margin-left: 6px; }

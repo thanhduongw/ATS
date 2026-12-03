@@ -3,7 +3,7 @@ import { MailOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 import type { CandidateOfferResponse } from "../types";
-import { COLORS, type StatusTone } from "../../../app/theme";
+import type { StatusTone } from "../../../app/theme";
 import { formatMoney } from "../../../app/money";
 import { Panel, ScreenTitle } from "../../../components/ui/designKit";
 import StatusTag from "../../../components/ui/StatusTag";
@@ -35,69 +35,38 @@ export default function CandidateOffersPage() {
     const deptOf = (o: CandidateOfferResponse) => applications.find((a) => a.id === o.applicationId)?.departmentName;
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="cx-stack">
             <ScreenTitle title="Thư mời nhận việc" />
             {failed && <Panel><CandidateLoadError onRetry={reload} /></Panel>}
             {!failed && visible.length === 0 && (
                 <Panel><CandidateEmpty icon={<MailOutlined />} title="Bạn chưa nhận được thư mời nhận việc nào" /></Panel>
             )}
 
-            {pending.map((o) => (
-                <Panel key={o.id} style={{ boxShadow: `inset 0 0 0 1.5px ${COLORS.success}` }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                        <MailTile tone="success" />
-                        <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 4 }}>
-                            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                <StatusTag label="Chờ bạn phản hồi" tone="warning" />
-                                {o.responseDeadline && (
-                                    <span style={{ fontSize: 12, color: COLORS.warning, fontWeight: 600 }}>
-                                        Hạn {dayjs(o.responseDeadline).format("DD/MM")}
-                                    </span>
-                                )}
-                            </span>
-                            <span style={{ fontSize: 18, fontWeight: 700 }}>{o.jobTitle ?? "Thư mời nhận việc"}</span>
-                            <span style={{ fontSize: 13, color: COLORS.textSecondary }}>Bắt đầu {dayjs(o.startDate).format("DD/MM/YYYY")}</span>
+            <div className="cx-bento">
+                {pending.map((o) => (
+                    <div key={o.id} className="cx-tile cx-click cx-lime cx-c12" onClick={() => navigate(`/my-offers/${o.id}`)}>
+                        <MailOutlined className="cx-shape" />
+                        <span className="cx-chip">
+                            Chờ bạn phản hồi{o.responseDeadline ? ` · hạn ${dayjs(o.responseDeadline).format("HH:mm DD/MM/YYYY")}` : ""}
+                        </span>
+                        <span className="cx-big" style={{ fontSize: 32 }}>{o.jobTitle ?? "Thư mời nhận việc"}</span>
+                        <div className="cx-num">{formatMoney(o.salaryOffered)}<span style={{ fontSize: 18 }}>{PAY_SUFFIX[o.payFrequency ?? "MONTHLY"] ?? ""}</span></div>
+                        <div className="cx-between">
+                            <b>Bắt đầu {dayjs(o.startDate).format("DD/MM/YYYY")}</b>
+                            <Button type="default" size="large">Xem thư mời</Button>
                         </div>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                            <span style={{ fontSize: 12, color: COLORS.textSecondary }}>Lương đề xuất</span>
-                            <span style={{ fontSize: 18, fontWeight: 700, color: COLORS.primary }}>
-                                {formatMoney(o.salaryOffered)}{PAY_SUFFIX[o.payFrequency ?? "MONTHLY"] ?? ""}
-                            </span>
-                        </div>
-                        <Button type="primary" onClick={() => navigate(`/my-offers/${o.id}`)}>Xem thư mời</Button>
                     </div>
-                </Panel>
-            ))}
+                ))}
 
-            {others.map((o) => (
-                <Panel key={o.id}>
-                    <div className="row-clickable" onClick={() => navigate(`/my-offers/${o.id}`)}
-                        style={{ display: "flex", alignItems: "center", gap: 16, cursor: "pointer" }}>
-                        <MailTile tone="neutral" />
-                        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, minWidth: 0 }}>
-                            <StatusTag {...(CLOSED_VIEW[o.status] ?? CLOSED_VIEW.EXPIRED)} />
-                            <span style={{ fontSize: 16, fontWeight: 600, color: COLORS.textSecondary }}>{o.jobTitle ?? "Thư mời nhận việc"}</span>
-                            <span style={{ fontSize: 12, color: COLORS.textMuted }}>
-                                {[deptOf(o), dayjs(o.createdAt).format("DD/MM/YYYY")].filter(Boolean).join(" · ")}
-                            </span>
-                        </div>
-                        <Button>Chi tiết</Button>
+                {others.map((o) => (
+                    <div key={o.id} className="cx-tile cx-click cx-glass cx-c6" onClick={() => navigate(`/my-offers/${o.id}`)}>
+                        <MailOutlined className="cx-shape" />
+                        <div><StatusTag {...(CLOSED_VIEW[o.status] ?? CLOSED_VIEW.EXPIRED)} /></div>
+                        <span className="cx-big">{o.jobTitle ?? "Thư mời nhận việc"}</span>
+                        <span style={{ opacity: 0.7 }}>{[deptOf(o), dayjs(o.createdAt).format("DD/MM/YYYY")].filter(Boolean).join(" · ")}</span>
                     </div>
-                </Panel>
-            ))}
+                ))}
+            </div>
         </div>
-    );
-}
-
-function MailTile({ tone }: { tone: "success" | "neutral" }) {
-    return (
-        <span style={{
-            width: 48, height: 48, borderRadius: 14, flexShrink: 0, fontSize: 20,
-            display: "inline-flex", alignItems: "center", justifyContent: "center",
-            background: tone === "success" ? COLORS.successBg : COLORS.fill,
-            color: tone === "success" ? COLORS.success : COLORS.textSecondary,
-        }}>
-            <MailOutlined />
-        </span>
     );
 }

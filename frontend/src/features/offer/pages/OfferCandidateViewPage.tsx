@@ -2,10 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { App, Button, Checkbox, Input, Radio, Result, Spin } from "antd";
 import {
-    CalendarOutlined, CheckCircleFilled, CheckCircleOutlined, CheckOutlined, ClockCircleOutlined, CoffeeOutlined, CreditCardOutlined,
-    DownloadOutlined, EnvironmentOutlined, FileTextOutlined, LeftOutlined, RiseOutlined, RocketOutlined, UserOutlined, WalletOutlined,
+    CalendarOutlined, CheckCircleOutlined, CheckOutlined, DownloadOutlined, LeftOutlined, RocketOutlined, WalletOutlined,
 } from "@ant-design/icons";
-import type { ReactNode } from "react";
 import { saveAs } from "file-saver";
 import dayjs from "dayjs";
 import type { AxiosError } from "axios";
@@ -16,15 +14,15 @@ import type { CatalogItem } from "../../masterdata/types";
 import { getPublicCompany } from "../../public/publicApi";
 import { downloadIcs } from "../../interview/ics";
 import { useAppSelector } from "../../../app/hooks";
-import { COLORS, GRADIENTS, SHADOWS } from "../../../app/theme";
+import { COLORS } from "../../../app/theme";
 import { formatMoney } from "../../../app/money";
-import { InlineNotice, Panel, SmallDialog } from "../../../components/ui/designKit";
+import { InlineNotice, SmallDialog } from "../../../components/ui/designKit";
 import StatusTag from "../../../components/ui/StatusTag";
 import { useBareCandidatePage, useCandidateShell } from "../../../layouts/candidateShell";
 import { SHOW_CALENDAR_FILE } from "../../../app/featureFlags";
 
 /**
- * C16 · Chi tiết thư mời (dải màu xanh đậm) · C21 chấp nhận kèm ô "Tôi đã đọc và đồng ý" ·
+ * C16 · Chi tiết thư mời (ô điều khoản lớn nhỏ) · C21 chấp nhận kèm ô "Tôi đã đọc và đồng ý" ·
  * C22 từ chối kèm lý do · C23 chào mừng gia nhập sau khi chấp nhận.
  * Lý do từ chối: 5 lựa chọn theo HTML; gửi kèm mã lý do của danh mục "Lý do từ chối" nếu khớp tên
  * (lương, địa điểm), còn lại dùng "Ứng viên tự rút hồ sơ" và ghi lựa chọn vào ghi chú.
@@ -151,43 +149,70 @@ export default function OfferCandidateViewPage() {
         } finally { setBusy(false); }
     };
 
-    // C23 · Chào mừng gia nhập: dải xanh (icon tên lửa, lời chào), thẻ 3 cột + "Mang theo", nút căn giữa.
+    const tones = ["cx-sky", "cx-cream", "cx-coral", "cx-glass", "cx-violet", "cx-glass"];
+    const facts = [
+        { label: "Thử việc", value: `${offer.probationMonths} tháng` },
+        { label: "Hợp đồng", value: offer.contractTypeName },
+        offer.annualLeaveDays != null ? { label: "Nghỉ phép", value: `${offer.annualLeaveDays} ngày / năm` } : null,
+        workplace ? { label: "Nơi làm việc", value: workplace } : null,
+        offer.reportingManager ? { label: "Báo cáo cho", value: offer.reportingManager } : null,
+        deadline ? { label: "Hạn phản hồi", value: deadline.format("HH:mm DD/MM/YYYY") } : null,
+    ].filter((f): f is { label: string; value: string } => f != null);
+
+    const terms = (
+        <div className="cx-bento">
+            <div className="cx-tile cx-lime cx-c8">
+                <WalletOutlined className="cx-shape" />
+                <span className="cx-label">Lương gộp</span>
+                <div className="cx-num">{formatMoney(offer.salaryOffered)}<span style={{ fontSize: 18 }}>{pay}</span></div>
+                {!!offer.allowance && <b>Phụ cấp {formatMoney(offer.allowance)}{pay}</b>}
+                {offer.performanceBonus && <b>Thưởng hiệu suất: {offer.performanceBonus}</b>}
+            </div>
+            <div className="cx-tile cx-violet cx-c4">
+                <CalendarOutlined className="cx-shape" />
+                <span className="cx-label">Ngày bắt đầu</span>
+                <div className="cx-num">{dayjs(offer.startDate).format("DD/MM")}</div>
+                <b>{firstDay(offer.startDate, offer.startTime)}</b>
+            </div>
+            {facts.map((f, i) => (
+                <div key={f.label} className={`cx-tile ${tones[i % tones.length]} cx-c4`}>
+                    <span className="cx-label">{f.label}</span>
+                    <span className="cx-big">{f.value}</span>
+                </div>
+            ))}
+            {benefits.length > 0 && (
+                <div className="cx-tile cx-glass cx-c12">
+                    <span className="cx-label">Phúc lợi</span>
+                    <div className="cx-row">
+                        {benefits.map((b) => <span key={b} className="cx-chip" style={{ background: "#ffffff1f" }}><CheckCircleOutlined />&nbsp;{b}</span>)}
+                    </div>
+                </div>
+            )}
+            {offer.candidateVisibleNote && (
+                <div className="cx-note cx-c12">
+                    <span className="cx-label">Lời nhắn từ nhà tuyển dụng</span>
+                    <div style={{ fontWeight: 600 }}>{offer.candidateVisibleNote}</div>
+                </div>
+            )}
+        </div>
+    );
+
+    // C23 · Chào mừng gia nhập: lời chào lớn, toàn bộ điều khoản đã nhận, đồ cần mang.
     if (offer.status === "ACCEPTED") {
         const bring = ["CCCD", "Sổ bảo hiểm (nếu có)", "Thông tin tài khoản ngân hàng"];
         return (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0, paddingBottom: 48 }}>
-                <div style={{
-                    width: "100%", background: GRADIENTS.hero, color: COLORS.textOnDark, textAlign: "center",
-                    padding: "48px 24px 112px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14,
-                }}>
-                    <span style={{
-                        // Ô icon trên nền xanh đậm: trắng mờ 14% (một lần, cùng giá trị chip ở C03).
-                        width: 64, height: 64, borderRadius: 32, background: "rgba(255,255,255,0.14)",
-                        display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 28,
-                    }}><RocketOutlined /></span>
-                    <b style={{ fontSize: 36, letterSpacing: "-0.01em", lineHeight: 1.2 }}>Chào mừng {firstName || "bạn"} đến với {company || "công ty"}!</b>
-                    <span style={{ opacity: 0.85, fontSize: 15 }}>{offer.jobTitle ?? ""}</span>
+            <div className="cx-stack" style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 24px 48px" }}>
+                <div style={{ textAlign: "center" }}>
+                    <div className="cx-label"><RocketOutlined /> Nhận việc thành công</div>
+                    <div className="ats-title">Chào mừng {firstName || "bạn"} đến với {company || "công ty"}!</div>
+                    <div className="cx-big">{offer.jobTitle ?? ""}</div>
                 </div>
-                <section style={{
-                    width: "calc(100% - 32px)", maxWidth: 960, marginTop: -72, background: COLORS.cardBg, borderRadius: 24, padding: 28,
-                    display: "flex", flexDirection: "column", gap: 16, boxShadow: SHADOWS.dropdown,
-                }}>
-                    <div className="cand-2col" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
-                        <WelcomeFact icon={<CalendarOutlined />} label="Ngày đầu tiên" value={firstDay(offer.startDate, offer.startTime)} />
-                        {workplace && <WelcomeFact icon={<EnvironmentOutlined />} label="Địa điểm" value={workplace} />}
-                        {offer.reportingManager && <WelcomeFact icon={<UserOutlined />} label="Người đón bạn" value={offer.reportingManager} />}
-                    </div>
-                    <div style={{ borderTop: `0.5px solid ${COLORS.border}` }} />
-                    <b>Mang theo</b>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {bring.map((x) => (
-                            <span key={x} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 14, background: COLORS.fill, fontSize: 13 }}>
-                                <CheckCircleOutlined style={{ color: COLORS.textSecondary }} />{x}
-                            </span>
-                        ))}
-                    </div>
-                </section>
-                <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 20 }}>
+                {terms}
+                <div className="cx-tile cx-glass">
+                    <span className="cx-label">Mang theo ngày đầu tiên</span>
+                    <div className="cx-path">{bring.map((x) => <div key={x} className="cx-node done">{x}</div>)}</div>
+                </div>
+                <div className="cx-row" style={{ justifyContent: "center" }}>
                     {SHOW_CALENDAR_FILE && <Button size="large" icon={<CalendarOutlined />} onClick={() => downloadIcs({
                         uid: `offer-${offer.id}`, title: `Ngày đầu tiên · ${offer.jobTitle ?? ""}`,
                         start: dayjs(`${offer.startDate}T${(offer.startTime ?? "08:30").slice(0, 5)}`).toISOString(), durationMinutes: 60, location: workplace || null,
@@ -200,31 +225,18 @@ export default function OfferCandidateViewPage() {
     }
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <button
-                type="button"
-                onClick={() => navigate("/my-offers")}
-                style={{
-                    alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, border: 0, padding: 0,
-                    background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 13, color: COLORS.textSecondary,
-                }}
-            >
-                <LeftOutlined style={{ fontSize: 11 }} /> Thư mời nhận việc
-            </button>
-            <Band
-                eyebrow="THƯ MỜI NHẬN VIỆC"
-                title={offer.status === "DECLINED" ? "Bạn đã từ chối thư mời"
-                    : offer.status === "EXPIRED" ? "Thư mời đã hết hạn" : `Chúc mừng ${firstName || "bạn"}!`}
-                subtitle={offer.jobTitle ?? ""}
-                aside={deadline && offer.status === "APPROVED" ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-                        <span style={{ fontSize: 12, opacity: 0.8 }}>Hạn phản hồi {deadline.format("DD/MM/YYYY")}</span>
-                        <span style={{ fontSize: 18, fontWeight: 700 }}>
-                            {expired ? "Đã hết hạn" : daysLeft === 0 ? "Hôm nay" : `Còn ${daysLeft} ngày`}
-                        </span>
-                    </div>
-                ) : undefined}
-            />
+        <div className="cx-stack">
+            <div><Button type="link" icon={<LeftOutlined />} style={{ padding: 0 }} onClick={() => navigate("/my-offers")}>Thư mời nhận việc</Button></div>
+            <div style={{ textAlign: "center" }}>
+                <div className="cx-label">
+                    Thư mời nhận việc
+                    {pending && daysLeft != null ? ` · ${daysLeft === 0 ? "hết hạn trong hôm nay" : `còn ${daysLeft} ngày`}` : ""}
+                </div>
+                <div className="ats-title">
+                    {offer.status === "DECLINED" ? "Bạn đã từ chối thư mời" : expired ? "Thư mời đã hết hạn" : `Chúc mừng ${firstName || "bạn"}!`}
+                </div>
+                <div className="cx-big">{offer.jobTitle ?? ""}</div>
+            </div>
 
             {offer.status === "DECLINED" && (
                 <InlineNotice tone="neutral">
@@ -233,54 +245,23 @@ export default function OfferCandidateViewPage() {
             )}
             {expired && <InlineNotice tone="warning">Thư mời đã hết hạn phản hồi. Liên hệ bộ phận tuyển dụng nếu bạn vẫn quan tâm.</InlineNotice>}
 
-            <div className="cand-2col" style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    {/* C16: lưới 2 cột, mỗi điều khoản có ô icon; Phúc lợi là chip có dấu ✓ trong cùng thẻ. */}
-                    <Panel title="Điều khoản chính" bodyGap={18}>
-                        <div className="cand-2col" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px 24px" }}>
-                            <Term icon={<WalletOutlined />} label="Lương gộp" value={`${formatMoney(offer.salaryOffered)}${pay}`} />
-                            {!!offer.allowance && <Term icon={<CreditCardOutlined />} label="Phụ cấp" value={`${formatMoney(offer.allowance)}${pay}`} />}
-                            {offer.performanceBonus && <Term icon={<RiseOutlined />} label="Thưởng hiệu suất" value={offer.performanceBonus} />}
-                            <Term icon={<CalendarOutlined />} label="Ngày bắt đầu" value={firstDay(offer.startDate, offer.startTime)} />
-                            <Term icon={<ClockCircleOutlined />} label="Thử việc" value={`${offer.probationMonths} tháng`} />
-                            <Term icon={<FileTextOutlined />} label="Loại hợp đồng" value={offer.contractTypeName} />
-                            {workplace && <Term icon={<EnvironmentOutlined />} label="Nơi làm việc" value={workplace} />}
-                            {offer.reportingManager && <Term icon={<UserOutlined />} label="Báo cáo cho" value={offer.reportingManager} />}
-                            {offer.annualLeaveDays != null && <Term icon={<CoffeeOutlined />} label="Nghỉ phép" value={`${offer.annualLeaveDays} ngày / năm`} />}
-                        </div>
-                        {benefits.length > 0 && (<>
-                            <div style={{ borderTop: `0.5px solid ${COLORS.border}` }} />
-                            <b style={{ fontSize: 16 }}>Phúc lợi</b>
-                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                                {benefits.map((b) => (
-                                    <span key={b} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 14, background: COLORS.fill, fontSize: 13 }}>
-                                        <CheckCircleOutlined style={{ color: COLORS.textSecondary }} />{b}
-                                    </span>
-                                ))}
-                            </div>
-                        </>)}
-                    </Panel>
-                    {offer.candidateVisibleNote && (
-                        <Panel title="Lời nhắn">
-                            <span style={{ whiteSpace: "pre-wrap", color: COLORS.textSecondary }}>{offer.candidateVisibleNote}</span>
-                        </Panel>
-                    )}
-                </div>
+            {terms}
 
-                <Panel title="Phản hồi thư mời">
-                    {pending ? (<>
-                        <Button type="primary" size="large" block icon={<CheckOutlined />} onClick={() => { setAgree(false); setAcceptOpen(true); }}>Chấp nhận thư mời</Button>
-                        <Button size="large" block style={{ background: COLORS.errorBg, color: COLORS.error, border: 0 }}
-                            onClick={() => { setDeclineKey(DECLINE_CHOICES[0].key); setNote(""); setDeclineOpen(true); }}>Từ chối</Button>
-                    </>) : (
+            <div className="cx-tile cx-hero">
+                <div className="cx-between">
+                    <Button size="large" icon={<DownloadOutlined />} loading={downloading} onClick={downloadPdf}>Tải thư mời (PDF)</Button>
+                    {pending ? (
+                        <div className="cx-row">
+                            <Button danger size="large" onClick={() => { setDeclineKey(DECLINE_CHOICES[0].key); setNote(""); setDeclineOpen(true); }}>Từ chối</Button>
+                            <Button type="primary" size="large" icon={<CheckOutlined />} onClick={() => { setAgree(false); setAcceptOpen(true); }}>Chấp nhận thư mời</Button>
+                        </div>
+                    ) : (
                         <StatusTag
                             label={offer.status === "DECLINED" ? "Đã từ chối" : expired ? "Đã hết hạn" : "Chưa sẵn sàng"}
                             tone={offer.status === "DECLINED" ? "neutral" : "warning"}
                         />
                     )}
-                    <Button type="link" icon={<DownloadOutlined />} loading={downloading} onClick={downloadPdf}
-                        style={{ alignSelf: "center" }}>Tải thư mời (PDF)</Button>
-                </Panel>
+                </div>
             </div>
 
             <SmallDialog
@@ -334,52 +315,6 @@ export default function OfferCandidateViewPage() {
                 <Input.TextArea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
                 </div>
             </SmallDialog>
-        </div>
-    );
-}
-
-/** Dải màu xanh đậm đầu thư mời (C16). */
-function Band({ eyebrow, title, subtitle, aside }: { eyebrow: string; title: string; subtitle: string; aside?: React.ReactNode }) {
-    return (
-        <section style={{
-            borderRadius: 20, padding: "24px 28px", color: "#fff",
-            background: "linear-gradient(135deg, var(--ats-brand-hover) 0%, var(--ats-brand) 100%)",
-            display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap",
-        }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span style={{ fontSize: 12, letterSpacing: "0.08em", opacity: 0.8 }}>{eyebrow}</span>
-                <span style={{ fontSize: 26, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 10 }}>
-                    {eyebrow === "CHÀO MỪNG" && <CheckCircleFilled />}{title}
-                </span>
-                {subtitle && <span style={{ fontSize: 14, opacity: 0.9 }}>{subtitle}</span>}
-            </div>
-            {aside}
-        </section>
-    );
-}
-
-function Term({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-    return (
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-            <span style={{
-                width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: COLORS.primarySoft, color: COLORS.primary,
-                display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 16,
-            }}>{icon}</span>
-            <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                <span style={{ fontSize: 12, color: COLORS.textSecondary }}>{label}</span>
-                <span style={{ fontWeight: 600 }}>{value}</span>
-            </span>
-        </div>
-    );
-}
-
-function WelcomeFact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-    return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, color: COLORS.textSecondary, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <span style={{ color: COLORS.primary }}>{icon}</span>{label}
-            </span>
-            <b style={{ fontSize: 15 }}>{value}</b>
         </div>
     );
 }

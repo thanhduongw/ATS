@@ -77,7 +77,7 @@ export const canDecline = (iv: CandidateInterviewResponse) =>
 
 /** Thư mời đã gửi, đang chờ ứng viên phản hồi. */
 export const awaitingReply = (o: CandidateOfferResponse) =>
-    o.status === "APPROVED" && (!o.responseDeadline || dayjs(o.responseDeadline).endOf("day").isAfter(dayjs()));
+    o.status === "APPROVED" && (!o.responseDeadline || dayjs(o.responseDeadline).isAfter(dayjs()));
 
 export function todoOf(
     app: CandidateApplicationResponse, interviews: CandidateInterviewResponse[], offers: CandidateOfferResponse[],

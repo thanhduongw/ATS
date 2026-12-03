@@ -99,12 +99,12 @@ export default function OfferCandidateViewPage() {
     if (error === "notfound" || !offer) return <Result status="404" title="Không tìm thấy" subTitle="Thư mời không tồn tại hoặc đã bị xoá." />;
 
     const deadline = offer.responseDeadline ? dayjs(offer.responseDeadline) : null;
-    const expired = offer.status === "EXPIRED" || (offer.status === "APPROVED" && !!deadline && deadline.endOf("day").isBefore(dayjs()));
+    const expired = offer.status === "EXPIRED" || (offer.status === "APPROVED" && !!deadline && deadline.isBefore(dayjs()));
     const pending = offer.status === "APPROVED" && !expired;
     const daysLeft = deadline ? deadline.startOf("day").diff(dayjs().startOf("day"), "day") : null;
     const workplace = offer.workLocationId != null ? String(locations.find((l) => l.id === offer.workLocationId)?.name ?? "") : "";
     const pay = PAY_SUFFIX[offer.payFrequency ?? "MONTHLY"] ?? "";
-    const benefits = (offer.benefits ?? "").split(/\n|;|,(?![^(]*\))/).map((s) => s.trim()).filter(Boolean);
+    const benefits = (offer.benefits ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
 
     const downloadPdf = async () => {
         setDownloading(true);
@@ -239,7 +239,7 @@ export default function OfferCandidateViewPage() {
                     <Panel title="Điều khoản chính" bodyGap={18}>
                         <div className="cand-2col" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px 24px" }}>
                             <Term icon={<WalletOutlined />} label="Lương gộp" value={`${formatMoney(offer.salaryOffered)}${pay}`} />
-                            {offer.allowance != null && <Term icon={<CreditCardOutlined />} label="Phụ cấp" value={`${formatMoney(offer.allowance)}${pay}`} />}
+                            {!!offer.allowance && <Term icon={<CreditCardOutlined />} label="Phụ cấp" value={`${formatMoney(offer.allowance)}${pay}`} />}
                             {offer.performanceBonus && <Term icon={<RiseOutlined />} label="Thưởng hiệu suất" value={offer.performanceBonus} />}
                             <Term icon={<CalendarOutlined />} label="Ngày bắt đầu" value={firstDay(offer.startDate, offer.startTime)} />
                             <Term icon={<ClockCircleOutlined />} label="Thử việc" value={`${offer.probationMonths} tháng`} />

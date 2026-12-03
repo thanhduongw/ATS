@@ -27,7 +27,7 @@ export function JobCard({ job, compact = false }: { job: PublicJobPosting; compa
     if (job.employmentTypeName) meta.push({ icon: <ClockCircleOutlined />, text: job.employmentTypeName });
     return (
         <div
-            className="row-clickable"
+            className={`cx-card cx-click${compact ? "" : " cx-job"}`}
             onClick={() => navigate(`/careers/jobs/${job.id}`)}
             style={{
                 display: "flex", alignItems: "center", gap: 16, padding: compact ? 16 : "18px 22px", borderRadius: 20,

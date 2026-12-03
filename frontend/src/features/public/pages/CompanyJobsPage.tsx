@@ -87,17 +87,11 @@ export default function CompanyJobsPage() {
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {/* Dải đầu C02: nền trắng tràn hết chiều ngang (bớt màu thương hiệu), tiêu đề + ô tìm kiếm viên nhộng căn giữa. */}
-            <div style={{
-                width: "100vw", marginLeft: "calc(50% - 50vw)", marginTop: -28, padding: "40px 24px 44px",
-                background: COLORS.cardBg, borderBottom: `1px solid ${COLORS.border}`,
-            }}>
-                <div style={{ maxWidth: 1152, margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-                    <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.01em", color: COLORS.textPrimary, textAlign: "center" }}>
-                        Việc làm tại {company?.name ?? "chúng tôi"}
-                    </span>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center", paddingTop: 12 }}>
+                    <span className="ats-title">Việc làm tại {company?.name ?? "chúng tôi"}</span>
                     <div style={{
-                        display: "flex", alignItems: "center", gap: 8, width: "100%", maxWidth: 820, padding: 6, paddingLeft: 18,
-                        borderRadius: 28, background: COLORS.fill,
+                        display: "flex", alignItems: "center", gap: 8, width: "100%", maxWidth: 820, padding: 8, paddingLeft: 20,
+                        borderRadius: 99, background: COLORS.fill, border: `2px solid ${COLORS.primary}`,
                     }}>
                         <SearchOutlined style={{ color: COLORS.textMuted }} />
                         <Input variant="borderless" allowClear placeholder="Tên vị trí, kỹ năng…" value={draft}
@@ -106,11 +100,10 @@ export default function CompanyJobsPage() {
                             onPressEnter={search} />
                         <Button size="large" type="primary" shape="round" onClick={search}>Tìm kiếm</Button>
                     </div>
-                </div>
             </div>
 
             <div className="cand-2col" style={{ display: "grid", gridTemplateColumns: "280px minmax(0, 1fr)", gap: 24, alignItems: "start" }}>
-                <aside style={{ background: COLORS.cardBg, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 18 }}>
+                <aside className="ats-panel" style={{ background: COLORS.cardBg, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 18 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <b>Bộ lọc</b>
                         {activeChips.length > 0 && <a onClick={() => setSelected(EMPTY)}>Xoá lọc</a>}

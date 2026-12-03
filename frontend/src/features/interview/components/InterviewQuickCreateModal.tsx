@@ -426,7 +426,7 @@ export default function InterviewQuickCreateModal({
                     )}
                 </div>
 
-                <Form.Item label="Ghi chú" style={{ marginBottom: 0 }}>
+                <Form.Item label="Ghi chú cho ứng viên" style={{ marginBottom: 0 }}>
                     <Input.TextArea
                         rows={2}
                         placeholder="Ghi chú thêm cho buổi phỏng vấn (không bắt buộc)..."

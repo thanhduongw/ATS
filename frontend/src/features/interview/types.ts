@@ -225,6 +225,8 @@ export interface CandidateInterviewResponse {
   candidateConfirmed: boolean;
   interviewerNames: string[];
   candidateDeclineReason?: string | null;
+  /** Ghi chú HR viết cho ứng viên khi đặt lịch. */
+  note?: string | null;
 }
 
 export type InterviewSlotStatus = "PROPOSED" | "SELECTED" | "CANCELLED";

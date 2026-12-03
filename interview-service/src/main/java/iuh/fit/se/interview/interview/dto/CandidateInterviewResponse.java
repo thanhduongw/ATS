@@ -18,5 +18,7 @@ public record CandidateInterviewResponse(
         boolean candidateConfirmed,
         List<String> interviewerNames,
         /** Lý do ứng viên đã gửi khi xin dời lịch (CANDIDATE_DECLINED). */
-        String candidateDeclineReason
+        String candidateDeclineReason,
+        /** Ghi chú HR viết cho ứng viên khi đặt lịch. */
+        String note
 ) {}

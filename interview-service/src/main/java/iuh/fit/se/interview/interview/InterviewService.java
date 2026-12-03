@@ -872,7 +872,8 @@ public class InterviewService {
                 interview.getInterviewers().stream()
                         .map(InterviewInterviewer::getInterviewerNameSnapshot)
                         .toList(),
-                interview.getCandidateDeclineReason());
+                interview.getCandidateDeclineReason(),
+                interview.getNote());
     }
 
     private Interview findById(Long id) {

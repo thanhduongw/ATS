@@ -587,7 +587,7 @@ export default function BulkScheduleModal({ open, onClose, onSuccess }: Props) {
                         />
                     )}
 
-                    <Form.Item label="Ghi chú">
+                    <Form.Item label="Ghi chú cho ứng viên">
                         <Input.TextArea
                             rows={2}
                             placeholder="Ghi chú thêm (không bắt buộc)..."

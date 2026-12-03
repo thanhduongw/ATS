@@ -189,6 +189,7 @@ export function Panel({
 }) {
     return (
         <section
+            className="ats-panel"
             style={{
                 background: COLORS.cardBg, borderRadius: RADIUS.lg, padding: 20,
                 display: "flex", flexDirection: "column", gap: bodyGap, minWidth: 0, ...style,
@@ -268,7 +269,7 @@ export function ScreenTitle({
     return (
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 26, fontWeight: 700, color: COLORS.textPrimary, letterSpacing: "-0.01em", lineHeight: 1.25 }}>
+                <span className="ats-title" style={{ fontSize: 26, fontWeight: 700, color: COLORS.textPrimary, letterSpacing: "-0.01em", lineHeight: 1.25 }}>
                     {title}
                 </span>
                 {subtitle && <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{subtitle}</span>}

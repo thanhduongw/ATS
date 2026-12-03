@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import CandidateSkin from "../../../app/CandidateSkin";
 import { getPublicCompany } from "../../public/publicApi";
 import type { PublicCompanyResponse } from "../../public/types";
 import { COLORS } from "../../../app/theme";
@@ -31,7 +32,7 @@ export default function AuthShell({
     const name = company?.name ?? "ATS";
 
     return (
-        <div className="auth-shell">
+        <CandidateSkin><div className="auth-shell">
             <div className="auth-shell-art">
                 <span aria-hidden="true" style={{
                     position: "absolute", right: -100, bottom: -200, width: 520, height: 520, borderRadius: "50%",
@@ -71,7 +72,7 @@ export default function AuthShell({
                     {children}
                 </div>
             </div>
-        </div>
+        </div></CandidateSkin>
     );
 }
 

@@ -69,6 +69,7 @@ export default function SiteHeader() {
 
     return (
         <header
+            className="site-header"
             style={{
                 height: SITE_HEADER_HEIGHT, background: COLORS.cardBg, borderBottom: `0.5px solid ${COLORS.border}`,
                 position: "sticky", top: 0, zIndex: 20,

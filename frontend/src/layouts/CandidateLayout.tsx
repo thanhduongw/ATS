@@ -6,6 +6,7 @@ import { COLORS, RADIUS } from "../app/theme";
 import { useAppSelector } from "../app/hooks";
 import { Avatar } from "../components/ui/designKit";
 import { awaitingReply, needsConfirm, useCandidatePortal } from "../features/candidate/useCandidatePortal";
+import CandidateSkin from "../app/CandidateSkin";
 import SiteHeader from "./SiteHeader";
 import { SITE_HEADER_HEIGHT } from "./siteBrand";
 import type { CandidateShellContext } from "./candidateShell";
@@ -46,7 +47,7 @@ export default function CandidateLayout() {
     const activeOf = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
 
     return (
-        <Layout style={{ minHeight: "100vh", background: COLORS.body }}>
+        <CandidateSkin><Layout style={{ minHeight: "100vh", background: COLORS.body }}>
             <SiteHeader />
             {/* Một cây duy nhất: đổi "trần" chỉ ẩn menu, không dựng lại trang con (tránh tải lại vòng lặp). */}
             <Content style={bare ? { overflowX: "clip" } : undefined}>
@@ -109,6 +110,6 @@ export default function CandidateLayout() {
                     </main>
                 </div>
             </Content>
-        </Layout>
+        </Layout></CandidateSkin>
     );
 }

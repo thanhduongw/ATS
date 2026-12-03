@@ -1,0 +1,108 @@
+/* Giao diện khu ứng viên và trang tuyển dụng: nền tối, thẻ kính, khối màu, chuyển động.
+   Chỉ áp khi <body> có lớp "cx" (app/CandidateSkin.tsx) — khu nội bộ không đổi. */
+body.cx {
+    --c-body: #07211e;
+    --c-card: #0f2f2b;
+    --c-text: #effaf7;
+    --c-text2: #effaf7b3;
+    --c-muted: #effaf780;
+    --c-border: #ffffff24;
+    --c-fill: #ffffff12;
+    --ats-brand: #5fe3cc;
+    --ats-brand-hover: #8ff0de;
+    --ats-brand-soft: #5fe3cc24;
+    --ats-brand-faint: #5fe3cc14;
+    --cx-accent: #c8ff5a;
+    --cx-ink: #07211e;
+    background: var(--c-body);
+    color: var(--c-text);
+}
+body.cx h1, body.cx h2, body.cx h3, body.cx h4 { color: inherit; }
+body.cx .ant-layout { background: transparent !important; }
+
+/* Mảng màu trôi phía sau nội dung */
+body.cx::before, body.cx::after {
+    content: ""; position: fixed; z-index: -1; width: 460px; height: 460px; border-radius: 50%;
+    filter: blur(100px); opacity: .4; pointer-events: none; animation: cx-drift 14s ease-in-out infinite alternate;
+}
+body.cx::before { background: rgb(var(--ats-brand-rgb)); left: -140px; top: -80px; }
+body.cx::after { background: #7c5cff; right: -140px; bottom: -120px; }
+
+@keyframes cx-drift { to { transform: translate(90px, 60px) scale(1.25); } }
+@keyframes cx-rise { from { opacity: 0; translate: 0 28px; } }
+@keyframes cx-float { 50% { transform: translateY(-14px) rotate(6deg); } }
+@keyframes cx-pulse { 0% { box-shadow: 0 0 0 0 #ffb547aa; } 70% { box-shadow: 0 0 0 14px #ffb54700; } }
+@keyframes cx-marquee { to { transform: translateX(-50%); } }
+
+/* Thẻ chung (Panel, thẻ việc làm, khung danh sách) */
+body.cx .ats-panel, body.cx .cx-card, body.cx .list-card {
+    background: #ffffff0d !important; border: 1px solid #ffffff1f; border-radius: 28px !important;
+    backdrop-filter: blur(10px); animation: cx-rise .6s both;
+    transition: transform .35s cubic-bezier(.2,.9,.2,1.3), box-shadow .35s, border-color .35s;
+}
+body.cx .ats-panel:hover, body.cx .cx-card:hover { transform: translateY(-5px); border-color: #5fe3cc66; box-shadow: 0 28px 50px -28px #000d; }
+/* Thẻ chứa biểu mẫu đứng yên để ô nhập không chạy theo chuột. */
+body.cx .ats-panel:has(input, textarea):hover { transform: none; }
+body.cx .cx-card.cx-click:hover { transform: translateY(-8px) scale(1.018); }
+body.cx .cx-click { cursor: pointer; }
+
+body.cx .ats-title { font-size: clamp(34px, 5.5vw, 62px) !important; font-weight: 800 !important; line-height: 1.15 !important; letter-spacing: -.035em !important;
+    background: linear-gradient(90deg, var(--cx-accent), #45e0c8, #7aa8ff); -webkit-background-clip: text; background-clip: text; color: transparent !important;
+    padding-block: 4px; animation: cx-rise .7s both; }
+
+/* Bố cục ô lớn nhỏ */
+.cx-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.cx-c3 { grid-column: span 3; } .cx-c4 { grid-column: span 4; } .cx-c5 { grid-column: span 5; } .cx-c6 { grid-column: span 6; }
+.cx-c7 { grid-column: span 7; } .cx-c8 { grid-column: span 8; } .cx-c12 { grid-column: span 12; }
+@media (max-width: 900px) { .cx-bento > * { grid-column: span 12; } }
+.cx-stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cx-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cx-between { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+
+.cx-tile { position: relative; overflow: hidden; border-radius: 30px; padding: 26px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+    animation: cx-rise .6s both; transition: transform .35s cubic-bezier(.2,.9,.2,1.3), box-shadow .35s; }
+.cx-tile:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 30px 54px -26px #000d; z-index: 1; }
+.cx-lime { background: #c8ff5a; color: #0c2a1c; } .cx-coral { background: #ff7a59; color: #2b0d05; }
+.cx-violet { background: #8b7bff; color: #0f0a35; } .cx-sky { background: #7fd8ff; color: #06293a; }
+.cx-cream { background: #fff6e4; color: #2a2108; } .cx-glass { background: #ffffff10; color: #effaf7; border: 1px solid #ffffff22; }
+.cx-hero { background: linear-gradient(140deg, var(--ats-brand-deep2), #0a4741 60%, var(--ats-brand-deep)); color: #fff; border: 1px solid #ffffff22; }
+.cx-label { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.cx-num { font-size: clamp(40px, 6vw, 80px); font-weight: 800; line-height: 1.1; letter-spacing: -.045em; }
+.cx-big { font-size: 22px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.cx-shape { position: absolute; right: -14px; bottom: -22px; font-size: 130px; opacity: .18; animation: cx-float 5s ease-in-out infinite; transition: scale .4s; pointer-events: none; }
+.cx-tile:hover .cx-shape { scale: 1.35; }
+.cx-chip { align-self: flex-start; display: inline-flex; padding: 5px 13px; border-radius: 99px; background: #0000001c; font-size: 12px; font-weight: 700; }
+
+/* Ghi chú từ nhà tuyển dụng — mảnh giấy dán */
+.cx-note { background: #fff6e4; color: #3a2a00; border-radius: 6px 22px 22px 22px; padding: 16px 20px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+    transform: rotate(-.8deg); box-shadow: 0 14px 30px -16px #000a; transition: transform .3s; }
+.cx-note:hover { transform: rotate(0) scale(1.02); }
+
+/* Chặng tuyển dụng */
+.cx-path { display: flex; gap: 10px; flex-wrap: wrap; }
+.cx-node { flex: 1 1 120px; border-radius: 20px; padding: 14px 16px; background: #ffffff10; color: #effaf7; font-weight: 700; transition: transform .3s; }
+.cx-node:hover { transform: translateY(-7px) rotate(-2deg); }
+.cx-node small { display: block; font-weight: 500; opacity: .75; }
+.cx-node.done { background: #45e0c8; color: #052822; }
+.cx-node.now { background: #ffb547; color: #301d00; animation: cx-pulse 1.8s infinite; }
+
+.cx-marquee { overflow: hidden; white-space: nowrap; border-block: 1px solid #ffffff22; padding: 12px 0; font-weight: 700; font-size: 18px; }
+.cx-marquee > div { display: inline-block; animation: cx-marquee 28s linear infinite; }
+
+/* Thanh điều hướng nổi của ứng viên */
+.cx-dock { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; padding: 8px; border-radius: 99px; background: #ffffff10; border: 1px solid #ffffff22; backdrop-filter: blur(14px); align-self: center; max-width: 100%; }
+.cx-dock button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; font-size: 14px; padding: 9px 18px; border-radius: 99px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: background .25s, transform .25s; }
+.cx-dock button:hover { background: #ffffff1f; transform: translateY(-3px); }
+.cx-dock button[aria-current="page"] { background: var(--cx-accent); color: var(--cx-ink); }
+.cx-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #e5484d; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 700px) { .cx-dock { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; border-radius: 22px; align-self: stretch; } }
+
+body.cx .ant-btn:not(.ant-btn-link):not(:disabled) { font-weight: 700; transition: transform .25s, box-shadow .25s, background .2s; }
+body.cx .ant-btn:not(.ant-btn-link):not(:disabled):hover { transform: scale(1.06); }
+body.cx .ant-btn-block:not(:disabled):hover { transform: scale(1.025) !important; }
+body.cx .site-header { background: #07211ecc !important; backdrop-filter: blur(14px); }
+body.cx .ant-table-wrapper .ant-table { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+    body.cx *, body.cx::before, body.cx::after { animation: none !important; transition: none !important; }
+}

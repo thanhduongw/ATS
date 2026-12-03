@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { App, Button, Spin } from "antd";
 import { CalendarOutlined, CheckCircleOutlined, DownloadOutlined, EnvironmentOutlined, LeftOutlined, TeamOutlined, VideoCameraOutlined } from "@ant-design/icons";
 import type { AxiosError } from "axios";
-import dayjs, { type Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import { confirmInterview } from "../interviewApi";
 import type { ApiMessageResponse, CandidateInterviewResponse } from "../types";
 import { downloadIcs } from "../ics";
@@ -38,6 +38,8 @@ const PAST_STATUS: Record<string, { label: string; tone: StatusTone }> = {
     CANCELLED: { label: "Đã huỷ", tone: "neutral" },
     EXPIRED: { label: "Hết hạn", tone: "neutral" },
 };
+const WEEKDAY = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const linkOf = (l: string) => (l.startsWith("http") ? l : `https://${l}`);
 /** Buổi không diễn ra — tách khỏi nhóm "Đã diễn ra". */
 const NOT_HELD = new Set(["CANCELLED", "EXPIRED"]);
 
@@ -92,7 +94,7 @@ export default function CandidateInterviewsPage() {
         uid: `interview-${iv.id}`, title: `Phỏng vấn · ${titleOf(iv.applicationId)}`, start: iv.scheduledAt,
         durationMinutes: iv.durationMinutes ?? 60,
         location: iv.format === "ONLINE" ? iv.meetingLink ?? "Trực tuyến" : placeOf(iv),
-        description: iv.interviewerNames.length ? `Người phỏng vấn: ${iv.interviewerNames.join(", ")}` : null,
+        description: [iv.interviewerNames.length ? `Người phỏng vấn: ${iv.interviewerNames.join(", ")}` : null, iv.note].filter(Boolean).join("\n") || null,
     });
 
     const empty = !failed && upcoming.length === 0 && rest.length === 0;
@@ -121,7 +123,7 @@ export default function CandidateInterviewsPage() {
                             width: "100%", maxWidth: 480, background: COLORS.fill, borderRadius: 16, padding: "16px 20px",
                             display: "flex", flexDirection: "column", gap: 10, textAlign: "left", fontSize: 15,
                         }}>
-                            {fact(<CalendarOutlined />, `${["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][d.day()]}, ${d.format("DD/MM/YYYY")} · ${d.format("HH:mm")} – ${endOf(confirmed).format("HH:mm")}`)}
+                            {fact(<CalendarOutlined />, `${WEEKDAY[d.day()]}, ${d.format("DD/MM/YYYY")} · ${d.format("HH:mm")} – ${endOf(confirmed).format("HH:mm")}`)}
                             {fact(online ? <VideoCameraOutlined /> : <EnvironmentOutlined />, online ? `Trực tuyến${confirmed.meetingLink ? ` · ${confirmed.meetingLink.replace(/^https?:\/\//, "")}` : ""}` : placeOf(confirmed))}
                             {confirmed.interviewerNames.length > 0 && fact(<TeamOutlined />, confirmed.interviewerNames.join(", "))}
                         </div>
@@ -135,108 +137,86 @@ export default function CandidateInterviewsPage() {
         );
     }
 
+    const history = (title: string, items: CandidateInterviewResponse[]) => items.length > 0 && (
+        <div className="cx-tile cx-glass">
+            <span className="cx-label">{title}</span>
+            {items.map((iv) => {
+                const st = PAST_STATUS[iv.status] ?? { label: "Đã diễn ra", tone: "neutral" as StatusTone };
+                return (
+                    <div key={iv.id} className="cx-between">
+                        <span style={{ opacity: 0.7 }}>{dayjs(iv.scheduledAt).format("DD/MM/YYYY")}</span>
+                        <b style={{ flex: 1, minWidth: 200 }}>Phỏng vấn · {titleOf(iv.applicationId)}</b>
+                        <StatusTag {...st} />
+                        {iv.note && <div className="cx-note" style={{ width: "100%" }}>{iv.note}</div>}
+                    </div>
+                );
+            })}
+        </div>
+    );
+
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <ScreenTitle title="Lịch phỏng vấn" />
+        <div className="cx-stack">
+            <ScreenTitle title="Lịch hẹn của bạn" />
             {failed && <Panel><CandidateLoadError onRetry={reload} /></Panel>}
             {empty && <Panel><CandidateEmpty icon={<CalendarOutlined />} title="Bạn chưa có lịch phỏng vấn nào"
                 description="Khi bộ phận tuyển dụng gửi lịch, bạn sẽ thấy ở đây và nhận thông báo." /></Panel>}
 
-            {!empty && (<>
-                {upcoming.length > 0 && <SectionTitle>Sắp tới</SectionTitle>}
-                {upcoming.map((iv) => {
-                    const d = dayjs(iv.scheduledAt);
-                    const st = UPCOMING_STATUS[iv.status];
-                    const days = d.startOf("day").diff(now.startOf("day"), "day");
-                    const names = iv.interviewerNames;
-                    return (
-                        <Panel key={iv.id}>
-                            <div style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
-                                <DateBlock d={d} />
-                                <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 4 }}>
-                                    <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                                        <StatusTag {...st} />
-                                        <StatusTag label={days === 0 ? "Hôm nay" : days === 1 ? "Ngày mai" : `Còn ${days} ngày`} tone="warning" />
-                                    </span>
-                                    <span style={{ fontWeight: 600, fontSize: 16 }}>Phỏng vấn · {titleOf(iv.applicationId)}</span>
-                                    <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
-                                        {d.format("HH:mm")} – {endOf(iv).format("HH:mm")}
-                                        {" · "}{iv.format === "ONLINE" ? <><VideoCameraOutlined /> Trực tuyến</> : <><EnvironmentOutlined /> Tại văn phòng</>}
-                                    </span>
-                                    {iv.format === "ONLINE"
-                                        ? iv.meetingLink && (
-                                            <span style={{ fontSize: 13 }}>
-                                                <a href={iv.meetingLink.startsWith("http") ? iv.meetingLink : `https://${iv.meetingLink}`} target="_blank" rel="noreferrer">
-                                                    {iv.meetingLink.replace(/^https?:\/\//, "")}
-                                                </a>
-                                            </span>
-                                        )
-                                        : iv.workLocationId != null && places[iv.workLocationId] && (
-                                            <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{places[iv.workLocationId]}</span>
-                                        )}
-                                    {names.length > 0 && (
-                                        <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
-                                            <TeamOutlined /> {names[0]}{names.length > 1 ? ` + ${names.length - 1}` : ""}
-                                        </span>
-                                    )}
-                                    {iv.status === "CANDIDATE_DECLINED" && iv.candidateDeclineReason && (
-                                        <span style={{ fontSize: 13, color: COLORS.textSecondary }}>Lý do bạn gửi: “{iv.candidateDeclineReason}”</span>
-                                    )}
+            {upcoming.map((iv) => {
+                const d = dayjs(iv.scheduledAt);
+                const st = UPCOMING_STATUS[iv.status];
+                const days = d.startOf("day").diff(now.startOf("day"), "day");
+                return (
+                    <div key={iv.id} className="cx-bento">
+                        <div className="cx-tile cx-coral cx-c4" style={{ alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+                            <CalendarOutlined className="cx-shape" />
+                            <span className="cx-label">{WEEKDAY[d.day()]} · Tháng {d.format("M")}</span>
+                            <div className="cx-num" style={{ fontSize: 130 }}>{d.format("DD")}</div>
+                            <span className="cx-chip" style={{ alignSelf: "center" }}>{days === 0 ? "Hôm nay" : days === 1 ? "Ngày mai" : `Còn ${days} ngày`}</span>
+                        </div>
+                        <div className="cx-tile cx-glass cx-c8">
+                            <div className="cx-row"><StatusTag {...st} /></div>
+                            <div className="cx-big" style={{ fontSize: 28 }}>Phỏng vấn · {titleOf(iv.applicationId)}</div>
+                            <div className="cx-bento">
+                                <div className="cx-c4"><span className="cx-label">Giờ</span><div className="cx-big">{d.format("HH:mm")} – {endOf(iv).format("HH:mm")}</div></div>
+                                <div className="cx-c8">
+                                    <span className="cx-label">{iv.format === "ONLINE" ? <><VideoCameraOutlined /> Trực tuyến</> : <><EnvironmentOutlined /> Tại văn phòng</>}</span>
+                                    <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                                        {iv.format === "ONLINE"
+                                            ? iv.meetingLink && <a href={linkOf(iv.meetingLink)} target="_blank" rel="noreferrer">{iv.meetingLink.replace(/^https?:\/\//, "")}</a>
+                                            : placeOf(iv)}
+                                    </div>
                                 </div>
-                                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                                    {canDecline(iv) && (
-                                        <Button danger onClick={() => setDeclining(iv)}>Từ chối</Button>
-                                    )}
-                                    {needsConfirm(iv) && (
-                                        <Button type="primary" loading={confirmingId === iv.id} onClick={() => confirm(iv)}>Đồng ý</Button>
-                                    )}
-                                    {iv.status === "CANDIDATE_CONFIRMED" && iv.format === "ONLINE" && iv.meetingLink && (
-                                        <Button type="primary" href={iv.meetingLink.startsWith("http") ? iv.meetingLink : `https://${iv.meetingLink}`} target="_blank" rel="noreferrer">Vào phòng họp</Button>
-                                    )}
-                                    {SHOW_CALENDAR_FILE && iv.status !== "CANDIDATE_DECLINED" && (
-                                        <Button icon={<CalendarOutlined />} onClick={() => ics(iv)}>Thêm vào lịch</Button>
-                                    )}
-                                </div>
+                                {iv.interviewerNames.length > 0 && (
+                                    <div className="cx-c12"><span className="cx-label"><TeamOutlined /> Người phỏng vấn</span><div style={{ fontWeight: 600 }}>{iv.interviewerNames.join(", ")}</div></div>
+                                )}
                             </div>
-                        </Panel>
-                    );
-                })}
-
-                {past.length > 0 && (
-                    <Panel title="Đã diễn ra" bodyGap={0}>
-                        {past.map((iv, i) => {
-                            const st = PAST_STATUS[iv.status] ?? { label: "Đã diễn ra", tone: "neutral" as StatusTone };
-                            return (
-                                <div key={iv.id} style={{
-                                    display: "flex", alignItems: "center", gap: 16, padding: "12px 0",
-                                    borderTop: i ? `0.5px solid ${COLORS.border}` : undefined,
-                                }}>
-                                    <span style={{ width: 90, color: COLORS.textSecondary, fontSize: 13 }}>{dayjs(iv.scheduledAt).format("DD/MM/YYYY")}</span>
-                                    <span style={{ flex: 1 }}>Phỏng vấn · {titleOf(iv.applicationId)}</span>
-                                    <StatusTag {...st} />
+                            {iv.note && (
+                                <div className="cx-note">
+                                    <span className="cx-label">Ghi chú từ nhà tuyển dụng</span>
+                                    <div style={{ fontWeight: 600 }}>{iv.note}</div>
                                 </div>
-                            );
-                        })}
-                    </Panel>
-                )}
-                {cancelled.length > 0 && (
-                    <Panel title="Đã huỷ" bodyGap={0}>
-                        {cancelled.map((iv, i) => {
-                            const st = PAST_STATUS[iv.status] ?? { label: "Đã diễn ra", tone: "neutral" as StatusTone };
-                            return (
-                                <div key={iv.id} style={{
-                                    display: "flex", alignItems: "center", gap: 16, padding: "12px 0",
-                                    borderTop: i ? `0.5px solid ${COLORS.border}` : undefined,
-                                }}>
-                                    <span style={{ width: 90, color: COLORS.textSecondary, fontSize: 13 }}>{dayjs(iv.scheduledAt).format("DD/MM/YYYY")}</span>
-                                    <span style={{ flex: 1 }}>Phỏng vấn · {titleOf(iv.applicationId)}</span>
-                                    <StatusTag {...st} />
-                                </div>
-                            );
-                        })}
-                    </Panel>
-                )}
-            </>)}
+                            )}
+                            {iv.status === "CANDIDATE_DECLINED" && iv.candidateDeclineReason && (
+                                <span style={{ opacity: 0.75 }}>Lý do bạn gửi: “{iv.candidateDeclineReason}”</span>
+                            )}
+                            <div className="cx-row">
+                                {needsConfirm(iv) && (
+                                    <Button type="primary" size="large" loading={confirmingId === iv.id} onClick={() => confirm(iv)}>Đồng ý</Button>
+                                )}
+                                {iv.status === "CANDIDATE_CONFIRMED" && iv.format === "ONLINE" && iv.meetingLink && (
+                                    <Button type="primary" size="large" href={linkOf(iv.meetingLink)} target="_blank" rel="noreferrer">Vào phòng họp</Button>
+                                )}
+                                {canDecline(iv) && <Button danger size="large" onClick={() => setDeclining(iv)}>Từ chối</Button>}
+                                {SHOW_CALENDAR_FILE && iv.status !== "CANDIDATE_DECLINED" && (
+                                    <Button icon={<CalendarOutlined />} onClick={() => ics(iv)}>Thêm vào lịch</Button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+            {history("Đã diễn ra", past)}
+            {history("Đã huỷ", cancelled)}
 
             {declining && (
                 <CandidateDeclineDialog
@@ -250,23 +230,6 @@ export default function CandidateInterviewsPage() {
                 />
             )}
 
-        </div>
-    );
-}
-
-function SectionTitle({ children }: { children: string }) {
-    return <span style={{ fontSize: 16, fontWeight: 600, color: COLORS.textPrimary, marginTop: 4 }}>{children}</span>;
-}
-
-function DateBlock({ d }: { d: Dayjs }) {
-    return (
-        <div style={{
-            width: 64, flexShrink: 0, borderRadius: 14, background: COLORS.primary, color: COLORS.textOnDark,
-            display: "flex", flexDirection: "column", alignItems: "center", padding: "6px 0",
-        }}>
-            <span style={{ fontSize: 10, fontWeight: 600 }}>THÁNG {d.format("M")}</span>
-            <span style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{d.format("DD")}</span>
-            <span style={{ fontSize: 10 }}>{["CN", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][d.day()]}</span>
         </div>
     );
 }

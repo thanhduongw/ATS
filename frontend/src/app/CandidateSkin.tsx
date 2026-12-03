@@ -4,6 +4,8 @@ import "../features/candidate/candidate.css";
 
 /** Ant Design bản tối cho khu ứng viên — khớp bảng màu trong candidate.css. */
 const DARK: ThemeConfig = {
+    // Không kế thừa màu thành phần của bộ sáng (nền ô nhập, nút phụ…).
+    inherit: false,
     algorithm: theme.darkAlgorithm,
     token: {
         colorPrimary: "#c8ff5a", colorLink: "#5fe3cc", colorLinkHover: "#8ff0de", colorInfo: "#5fe3cc",

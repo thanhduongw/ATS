@@ -66,7 +66,7 @@ export default function AuthShell({
                     )}
                     {banner}
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <span style={{ fontSize: 28, fontWeight: 700, color: COLORS.textPrimary, letterSpacing: "-0.01em" }}>{title}</span>
+                        <span className="ats-title" style={{ fontSize: 40 }}>{title}</span>
                         {subtitle && <span style={{ fontSize: 14, color: COLORS.textSecondary }}>{subtitle}</span>}
                     </div>
                     {children}

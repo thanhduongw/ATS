@@ -76,10 +76,10 @@ export default function MyApplicationDetailPage() {
             </button>
 
             <Panel>
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+                <div className="cx-banner" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, minWidth: 0 }}>
                         <CandidateStageTag app={app} />
-                        <span className="ats-title" style={{ fontSize: 40 }}>{app.jobTitle ?? `Đơn #${app.id}`}</span>
+                        <span className="ats-title">{app.jobTitle ?? `Đơn #${app.id}`}</span>
                         <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
                             {[app.departmentName, `Nộp ngày ${dayjs(app.appliedAt).format("DD/MM/YYYY")}`].filter(Boolean).join(" · ")}
                         </span>

@@ -42,7 +42,7 @@ export default function AuthShell({
                     position: "relative", display: "flex", alignItems: "center", gap: 10, border: 0, background: "transparent", color: "#fff",
                     cursor: "pointer", padding: 0, fontFamily: "inherit", alignSelf: "flex-start",
                 }}>
-                    <span style={{ width: 36, height: 36, borderRadius: 10, background: "#fff", color: "#0f7a70", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, overflow: "hidden" }}>
+                    <span style={{ width: 36, height: 36, borderRadius: 10, background: "#fff", color: COLORS.primary, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, overflow: "hidden" }}>
                         {company?.logoUrl ? <img src={company.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : name[0]}
                     </span>
                     <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>

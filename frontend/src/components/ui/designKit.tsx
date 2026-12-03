@@ -267,7 +267,7 @@ export function ScreenTitle({
     title, subtitle, actions,
 }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
     return (
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div className="ats-screen-title" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                 <span className="ats-title" style={{ fontSize: 26, fontWeight: 700, color: COLORS.textPrimary, letterSpacing: "-0.01em", lineHeight: 1.25 }}>
                     {title}

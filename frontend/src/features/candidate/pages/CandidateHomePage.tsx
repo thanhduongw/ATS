@@ -53,7 +53,7 @@ export default function CandidateHomePage() {
 
     return (
         <div className="cx-stack" style={{ gap: 20 }}>
-            <div>
+            <div className="cx-banner">
                 <div className="cx-label">{WEEKDAY[now.day()]} · {now.format("DD/MM/YYYY")}</div>
                 <div className="ats-title">{firstName ? `Chào ${firstName}, hôm nay là ngày của bạn.` : "Tổng quan"}</div>
             </div>

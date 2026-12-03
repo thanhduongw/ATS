@@ -20,7 +20,7 @@ interface Item {
 
 /**
  * Khung khu ứng viên (C20 và các trang C11–C19) — KHÁC khung nội bộ của admin/HR/phòng ban:
- * header website (Trang chủ · Việc làm, chuông, menu tài khoản) + thanh điều hướng nổi + nội dung căn giữa, cuộn tự nhiên.
+ * header website (Trang chủ · Việc làm, chuông, menu tài khoản) + menu trái + nội dung căn giữa, cuộn tự nhiên.
  * Menu gọn 5 mục (quyết định 13/11/2026): Thông báo mở từ chuông; Quyền riêng tư, Đăng xuất ở menu tài khoản.
  */
 export default function CandidateLayout() {
@@ -49,10 +49,10 @@ export default function CandidateLayout() {
             <Content style={bare ? { overflowX: "clip" } : undefined}>
                 <div className={bare ? undefined : "candidate-shell"}>
                     {bare ? null : (
-                        <nav className="cx-dock" aria-label="Khu ứng viên">
+                        <nav className="cx-side" aria-label="Khu ứng viên">
                             {items.map((it) => (
                                 <button key={it.to} type="button" onClick={() => navigate(it.to)} aria-current={activeOf(it.to) ? "page" : undefined}>
-                                    {it.icon}{it.label}
+                                    {it.icon}<b>{it.label}</b>
                                     {it.badge ? <span className="cx-badge" aria-label={`${it.badge} việc cần phản hồi`}>{it.badge}</span> : null}
                                 </button>
                             ))}

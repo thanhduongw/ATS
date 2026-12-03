@@ -87,7 +87,7 @@ export default function SiteHeader() {
                     onClick={() => navigate("/careers/home")}
                     style={{ justifySelf: "start", display: "flex", alignItems: "center", gap: 10, border: 0, background: "transparent", cursor: "pointer", padding: 0, fontFamily: "inherit" }}
                 >
-                    <span className={logoUrl ? undefined : "site-mark"} aria-hidden="true"
+                    <span aria-hidden="true"
                         style={{
                             display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36,
                             borderRadius: 10, background: logoUrl ? "transparent" : COLORS.primary, color: COLORS.textOnDark, fontWeight: 800, overflow: "hidden",
@@ -116,7 +116,7 @@ export default function SiteHeader() {
                     {!user ? (
                         <>
                             <button type="button" style={btn(false)} onClick={() => navigate("/login")}>Đăng nhập</button>
-                            <button type="button" className="site-cta" style={btn(true)} onClick={() => navigate("/register")}>Đăng ký</button>
+                            <button type="button" style={btn(true)} onClick={() => navigate("/register")}>Đăng ký</button>
                         </>
                     ) : user.role === "CANDIDATE" ? (
                         <>

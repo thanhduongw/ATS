@@ -184,7 +184,7 @@ export default function OfferCandidateViewPage() {
                 <div className="cx-tile cx-glass cx-c12">
                     <span className="cx-label">Phúc lợi</span>
                     <div className="cx-row">
-                        {benefits.map((b) => <span key={b} className="cx-chip" style={{ background: "#ffffff1f" }}><CheckCircleOutlined />&nbsp;{b}</span>)}
+                        {benefits.map((b) => <span key={b} className="cx-chip"><CheckCircleOutlined />&nbsp;{b}</span>)}
                     </div>
                 </div>
             )}
@@ -202,7 +202,7 @@ export default function OfferCandidateViewPage() {
         const bring = ["CCCD", "Sổ bảo hiểm (nếu có)", "Thông tin tài khoản ngân hàng"];
         return (
             <div className="cx-stack" style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 24px 48px" }}>
-                <div style={{ textAlign: "center" }}>
+                <div className="cx-banner">
                     <div className="cx-label"><RocketOutlined /> Nhận việc thành công</div>
                     <div className="ats-title">Chào mừng {firstName || "bạn"} đến với {company || "công ty"}!</div>
                     <div className="cx-big">{offer.jobTitle ?? ""}</div>
@@ -227,7 +227,7 @@ export default function OfferCandidateViewPage() {
     return (
         <div className="cx-stack">
             <div><Button type="link" icon={<LeftOutlined />} style={{ padding: 0 }} onClick={() => navigate("/my-offers")}>Thư mời nhận việc</Button></div>
-            <div style={{ textAlign: "center" }}>
+            <div className="cx-banner">
                 <div className="cx-label">
                     Thư mời nhận việc
                     {pending && daysLeft != null ? ` · ${daysLeft === 0 ? "hết hạn trong hôm nay" : `còn ${daysLeft} ngày`}` : ""}
@@ -247,7 +247,7 @@ export default function OfferCandidateViewPage() {
 
             {terms}
 
-            <div className="cx-tile cx-hero">
+            <div className="cx-tile">
                 <div className="cx-between">
                     <Button size="large" icon={<DownloadOutlined />} loading={downloading} onClick={downloadPdf}>Tải thư mời (PDF)</Button>
                     {pending ? (

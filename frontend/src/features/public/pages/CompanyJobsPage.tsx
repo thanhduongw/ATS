@@ -87,11 +87,11 @@ export default function CompanyJobsPage() {
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {/* Dải đầu C02: nền trắng tràn hết chiều ngang (bớt màu thương hiệu), tiêu đề + ô tìm kiếm viên nhộng căn giữa. */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center", paddingTop: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center" }} className="cx-banner">
                     <span className="ats-title">Việc làm tại {company?.name ?? "chúng tôi"}</span>
                     <div style={{
                         display: "flex", alignItems: "center", gap: 8, width: "100%", maxWidth: 820, padding: 8, paddingLeft: 20,
-                        borderRadius: 99, background: COLORS.fill, border: `2px solid ${COLORS.primary}`,
+                        borderRadius: 99, background: "#fff",
                     }}>
                         <SearchOutlined style={{ color: COLORS.textMuted }} />
                         <Input variant="borderless" allowClear placeholder="Tên vị trí, kỹ năng…" value={draft}

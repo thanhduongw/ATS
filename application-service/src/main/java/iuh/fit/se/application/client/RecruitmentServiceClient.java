@@ -17,4 +17,8 @@ public interface RecruitmentServiceClient {
     JobPostingResponse getPublicPosting(
             @PathVariable("id") Long id);
 
+    /** Tên vị trí của tin đã từng đăng, kể cả đã đóng. */
+    @GetMapping("/api/recruitment/public/jobs/{id}/title")
+    JobPostingResponse getPublishedTitle(
+            @PathVariable("id") Long id);
 }

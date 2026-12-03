@@ -385,6 +385,13 @@ public class ApplicationService {
         try {
             return recruitmentServiceClient.getPostingById(jobPostingId);
         } catch (Exception e) {
+            // Ứng viên không đọc được tin đã đóng / tạm dừng → lấy riêng tên vị trí.
+            try {
+                JobPostingResponse published = recruitmentServiceClient.getPublishedTitle(jobPostingId);
+                if (published != null) return published;
+            } catch (Exception ignored) {
+                // Không có tên thì dùng tên dự phòng bên dưới.
+            }
             return new JobPostingResponse(jobPostingId, null, null, "Tin tuyển dụng #" + jobPostingId, null, null);
         }
     }

@@ -45,7 +45,7 @@ public class OfferPdfService {
                     "Chúng tôi trân trọng mời bạn gia nhập công ty với các điều khoản đề nghị như sau:", 0, 16));
 
             document.add(bodyParagraph(bodyFont,
-                    "Mức lương đề nghị: " + formatCurrency(offer.getSalaryOffered()) + " VNĐ/tháng", 0, 6));
+                    "Mức lương đề nghị: " + formatCurrency(offer.getSalaryOffered()) + " VNĐ" + paySuffix(offer), 0, 6));
             document.add(bodyParagraph(bodyFont,
                     "Loại hợp đồng: " + nullToDash(contractTypeName), 0, 6));
             document.add(bodyParagraph(bodyFont,
@@ -55,7 +55,7 @@ public class OfferPdfService {
                     "Thời gian thử việc: " + (offer.getProbationMonths() != null ? offer.getProbationMonths() + " tháng" : "—"), 0, 6));
             if (offer.getAllowance() != null) {
                 document.add(bodyParagraph(bodyFont,
-                        "Phụ cấp: " + formatCurrency(offer.getAllowance()) + " VNĐ/tháng", 0, 6));
+                        "Phụ cấp: " + formatCurrency(offer.getAllowance()) + " VNĐ" + paySuffix(offer), 0, 6));
             }
             if (offer.getBenefits() != null && !offer.getBenefits().isBlank()) {
                 document.add(bodyParagraph(bodyFont, "Quyền lợi: " + offer.getBenefits(), 0, 6));
@@ -75,6 +75,11 @@ public class OfferPdfService {
         }
 
         return out.toByteArray();
+    }
+
+    /** Cùng kỳ trả lương với màn hình của HR và ứng viên. */
+    private String paySuffix(Offer offer) {
+        return "YEARLY".equals(String.valueOf(offer.getPayFrequency())) ? "/năm" : "/tháng";
     }
 
     private Paragraph bodyParagraph(Font font, String text, float spacingBefore, float spacingAfter) {

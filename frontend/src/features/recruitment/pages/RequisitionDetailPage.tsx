@@ -11,13 +11,15 @@ import { InlineNotice } from "../../../components/ui/designKit";
 
 /**
  * R03 / H06 / H07 · Chi tiết yêu cầu tuyển dụng — trang riêng (DS06: không dùng ngăn kéo/modal
- * cho nội dung dài). Chuyên viên tuyển dụng / Quản trị: RequisitionReviewView (R03–R05); Đại diện phòng ban: RequisitionHmView.
+ * cho nội dung dài). Chuyên viên tuyển dụng / Quản trị: RequisitionReviewView (R03–R05); Đại diện phòng ban: RequisitionHmView
+ * (Quản trị cũng dùng RequisitionHmView khi yêu cầu đang là bản nháp / cần sửa).
  */
 export default function RequisitionDetailPage() {
     const { id } = useParams();
     const navigate = useNavigate();
     const cat = useRecruitmentCatalogs();
-    const isHm = useAppSelector((s) => s.auth.user?.role) === "HIRING_MANAGER";
+    const role = useAppSelector((s) => s.auth.user?.role);
+    const isHm = role === "HIRING_MANAGER";
     const [item, setItem] = useState<JobRequisitionResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -45,7 +47,10 @@ export default function RequisitionDetailPage() {
         );
     }
 
-    if (isHm) return <RequisitionHmView requisition={item} cat={cat} />;
+    // Quản trị (toàn quyền): bản nháp / cần sửa thì dùng màn của người tạo (sửa, gửi duyệt, xoá nháp);
+    // các trạng thái còn lại dùng màn duyệt của HR.
+    const adminEditable = role === "COMPANY_ADMIN" && (item.status === "DRAFT" || item.status === "CHANGES_REQUESTED");
+    if (isHm || adminEditable) return <RequisitionHmView requisition={item} cat={cat} />;
 
     return <RequisitionReviewView requisition={item} cat={cat} onChanged={() => void load()} />;
 }

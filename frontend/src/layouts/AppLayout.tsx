@@ -28,7 +28,7 @@ const { Content } = Layout;
    Khung ứng dụng nội bộ — DS04 "Khung ứng dụng nội bộ", R01, H01, A01, C20.
    Thanh bên 232px và thanh trên 60px dùng CÙNG nền trang #f1f3f5 (không có thanh màu riêng).
    Theo quyết định A6: không có ô tìm kiếm Ctrl K (Q1: bỏ hẳn ô tìm kiếm ở thanh trên).
-   Theo quyết định C1: Quản trị doanh nghiệp không có mục vận hành tuyển dụng.
+   Quyết định C1 (Quản trị không có mục vận hành tuyển dụng) đã bỏ ngày 17/12/2026: Quản trị có toàn quyền.
 ============================================================ */
 
 interface NavItem {
@@ -37,6 +37,8 @@ interface NavItem {
     icon: ReactNode;
     /** Số trên mục: đỏ = cần xử lý, xám = số lượng. */
     badge?: { count: number; tone: "alert" | "muted" };
+    /** Tiêu đề nhóm, hiện phía trên mục đầu tiên của nhóm (chỉ menu Quản trị dùng). */
+    section?: string;
 }
 
 /** Menu theo vai trò — đúng thứ tự và chữ trong HTML. */
@@ -62,15 +64,20 @@ function menuFor(role: UserRole): NavItem[] {
                 { key: "/interviews", label: "Lịch phỏng vấn", icon: <CalendarOutlined /> },
                 { key: "/results", label: "Kết quả tuyển dụng", icon: <BarChartOutlined /> },
             ];
-        // A01 + C6 (mục riêng "Nhật ký hệ thống")
+        // A01 + C6 (mục riêng "Nhật ký hệ thống"). Từ 17/12/2026 Quản trị có toàn quyền: thêm nhóm "Tuyển dụng".
         case "COMPANY_ADMIN":
             return [
-                { key: "/dashboard", label: "Tổng quan", icon: <DashboardOutlined /> },
+                { key: "/dashboard", label: "Tổng quan", icon: <DashboardOutlined />, section: "Quản trị" },
                 { key: "/admin/users", label: "Người dùng", icon: <UserOutlined /> },
                 { key: "/admin/company", label: "Doanh nghiệp", icon: <BankOutlined /> },
                 { key: "/admin/careers", label: "Trang tuyển dụng", icon: <GlobalOutlined /> },
                 { key: "/masterdata", label: "Danh mục", icon: <DatabaseOutlined /> },
                 { key: "/audit-logs", label: "Nhật ký hệ thống", icon: <AuditOutlined /> },
+                { key: "/recruitment/requisitions", label: "Yêu cầu tuyển dụng", icon: <SolutionOutlined />, section: "Tuyển dụng" },
+                { key: "/recruitment/postings", label: "Việc làm", icon: <FileTextOutlined /> },
+                { key: "/applications", label: "Ứng viên", icon: <TeamOutlined /> },
+                { key: "/interviews", label: "Lịch phỏng vấn", icon: <CalendarOutlined /> },
+                { key: "/offers", label: "Thư mời", icon: <FileDoneOutlined /> },
             ];
         // Ứng viên không dùng khung này (RoleShell → CandidateLayout).
         default:
@@ -258,8 +265,15 @@ export default function AppLayout() {
                 </div>
 
                 <nav style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    {items.map((it) => (
-                        <SideNavItem key={it.key} item={it} active={selectedKey === it.key} onClick={() => navigate(it.key)} />
+                    {items.map((it, i) => (
+                        <div key={it.key} style={{ display: "contents" }}>
+                            {it.section && (
+                                <div style={{ fontSize: 12, color: COLORS.textSecondary, padding: "0 12px", marginTop: i === 0 ? 0 : 10, marginBottom: 2 }}>
+                                    {it.section}
+                                </div>
+                            )}
+                            <SideNavItem item={it} active={selectedKey === it.key} onClick={() => navigate(it.key)} />
+                        </div>
                     ))}
                 </nav>
 
@@ -303,9 +317,8 @@ export default function AppLayout() {
                         padding: "0 24px 0 4px", background: COLORS.header,
                     }}
                 >
-                    {/* R29 · Tìm kiếm nhanh (Ctrl K) — Chuyên viên tuyển dụng và Đại diện phòng ban (Quản trị không mở được
-                        trang hồ sơ / việc làm nên không hiện, tránh kết quả dẫn tới trang bị chặn). */}
-                    {(user?.role === "RECRUITER" || user?.role === "HIRING_MANAGER") && <QuickSearch />}
+                    {/* R29 · Tìm kiếm nhanh (Ctrl K) — mọi vai trò nội bộ (Quản trị có toàn quyền từ 17/12/2026). */}
+                    {user && user.role !== "CANDIDATE" && <QuickSearch />}
                     <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
                         {SHOW_CREATE_MENU && isRecruiter && (
                             <Dropdown

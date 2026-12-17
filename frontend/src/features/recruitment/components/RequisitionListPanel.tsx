@@ -34,6 +34,8 @@ export default function RequisitionListPanel() {
     const { message } = App.useApp();
     const user = useAppSelector((s) => s.auth.user);
     const isHm = user?.role === "HIRING_MANAGER";
+    // Quản trị: xem như HR (duyệt) nhưng cũng tạo được yêu cầu (chọn phòng ban trên form), nên thấy cả bản nháp.
+    const isAdmin = user?.role === "COMPANY_ADMIN";
     const cat = useRecruitmentCatalogs();
     const [items, setItems] = useState<JobRequisitionResponse[]>([]);
     const [hired, setHired] = useState<Record<number, number>>({});
@@ -89,7 +91,9 @@ export default function RequisitionListPanel() {
 
     const order: RequisitionStatus[] = isHm
         ? ["CHANGES_REQUESTED", "DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED"]
-        : ["PENDING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "REJECTED"];
+        : isAdmin
+            ? ["PENDING_APPROVAL", "CHANGES_REQUESTED", "DRAFT", "APPROVED", "REJECTED"]
+            : ["PENDING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "REJECTED"];
 
     const titleCol = {
         title: "Vị trí", key: "title",
@@ -141,7 +145,7 @@ export default function RequisitionListPanel() {
         <ListPage
             title="Yêu cầu tuyển dụng"
             subtitle={myDept ? departmentLabel(myDept) : undefined}
-            actions={isHm ? <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/recruitment/requisitions/new")}>Tạo yêu cầu</Button> : undefined}
+            actions={isHm || isAdmin ? <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/recruitment/requisitions/new")}>Tạo yêu cầu</Button> : undefined}
             tabs={
                 <StatusTabs<Tab>
                     active={tab}

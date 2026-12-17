@@ -59,11 +59,11 @@ import MyApplicationDetailPage from "../features/candidate/pages/MyApplicationDe
 
 /**
  * Vai trò vận hành tuyển dụng (ứng viên, phỏng vấn, thư mời…).
- * Theo thiết kế docs/UI (A07, DS06) Quản trị doanh nghiệp chỉ xem số liệu tổng hợp, không mở hồ sơ ứng viên.
- * NỢ KỸ THUẬT (quyết định C1 = phương án 2): mới chặn ở giao diện; backend vẫn cho COMPANY_ADMIN đọc
- * các API này (application-service/.../security/AuthorizationPolicy.java:22-40).
+ * Quyết định 17/12/2026: Quản trị doanh nghiệp có toàn quyền trên web — xem và thao tác mọi màn tuyển dụng
+ * (backend vốn đã cho COMPANY_ADMIN gọi các API này). Riêng "Việc của tôi" và "Kết quả tuyển dụng" giữ
+ * theo vai trò vì nội dung tính theo người / phòng ban; Quản trị dùng màn Tổng quan thay thế.
  */
-const OPERATION_ROLES = ["RECRUITER", "HIRING_MANAGER"] as const;
+const OPERATION_ROLES = ["RECRUITER", "HIRING_MANAGER", "COMPANY_ADMIN"] as const;
 
 export default function AppRoutes() {
     return <Routes>
@@ -93,9 +93,12 @@ export default function AppRoutes() {
                 <Route path="/settings" element={<AccountSettingsPage />} />
 
 
-                <Route element={<RoleRoute allow={[...OPERATION_ROLES]} />}>
+                <Route element={<RoleRoute allow={["RECRUITER", "HIRING_MANAGER"]} />}>
                     {/* R01 / H01 "Việc của tôi" */}
                     <Route path="/my-work" element={<MyWorkPage />} />
+                </Route>
+
+                <Route element={<RoleRoute allow={[...OPERATION_ROLES]} />}>
                     <Route path="/recruitment" element={<RecruitmentPage />} />
                     <Route path="/recruitment/requisitions" element={<RecruitmentPage />} />
                     <Route path="/recruitment/requisitions/:id" element={<RequisitionDetailPage />} />
@@ -112,17 +115,20 @@ export default function AppRoutes() {
                     <Route path="/offers" element={<OffersPage />} />
                 </Route>
 
-                {/* H05: chỉ Đại diện phòng ban tạo / sửa yêu cầu tuyển dụng. */}
-                <Route element={<RoleRoute allow={["HIRING_MANAGER"]} />}>
+                {/* H05: Đại diện phòng ban (và Quản trị, chọn phòng ban trên form) tạo / sửa yêu cầu tuyển dụng. */}
+                <Route element={<RoleRoute allow={["HIRING_MANAGER", "COMPANY_ADMIN"]} />}>
                     <Route path="/recruitment/requisitions/new" element={<RequisitionFormPage />} />
                     <Route path="/recruitment/requisitions/:id/edit" element={<RequisitionFormPage />} />
+                </Route>
+
+                <Route element={<RoleRoute allow={["HIRING_MANAGER"]} />}>
                     {/* H16, H17: Kết quả tuyển dụng của phòng (không có lương). */}
                     <Route path="/results" element={<ResultsPage />} />
                     <Route path="/results/:id" element={<PositionResultPage />} />
                 </Route>
 
                 {/* Tao va so sanh la thao tac cua HR; chi tiet offer thi moi role noi bo deu xem duoc. */}
-                <Route element={<RoleRoute allow={["RECRUITER"]} />}>
+                <Route element={<RoleRoute allow={["RECRUITER", "COMPANY_ADMIN"]} />}>
                     <Route path="/offers/compare" element={<CandidateComparisonPage />} />
                     {/* R18: lên lịch phỏng vấn cho 1 hồ sơ (Tôi chọn giờ / Để ứng viên chọn). */}
                     <Route path="/interviews/schedule/:applicationId" element={<ScheduleInterviewPage />} />
